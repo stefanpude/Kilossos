@@ -29,7 +29,7 @@ async function mitServer(pruefung) {
 }
 
 test("0.77.0: Server liefert die App, aber nichts außerhalb des Projektordners und keine Punkt-Ordner", async () => {
-  // Diese Datei liegt eine Ebene über dem Projekt (Desktop) und darf nie ausgeliefert werden.
+  // Diese Datei liegt eine Ebene über dem Projekt (Ordner Projekte) und darf nie ausgeliefert werden.
   const ausserhalb = new URL("../../CLAUDE.md", import.meta.url);
   await mitServer(async () => {
     assert.equal((await fetch(`${BASIS}/`)).status, 200);

@@ -1,6 +1,6 @@
 # Umsetzung aus dem Konkurrenz-Check (02.11.2026)
 
-Grundlage: `Desktop\Kilossos-Geschaeftsidee\konkurrenz-2026-11-02.md` (Firecrawl: Webseiten/Store-Texte, Apify: 11 Play-Bewertungen).
+Grundlage: `Projekte\Kilossos-Geschaeftsidee\konkurrenz-2026-11-02.md` (Firecrawl: Webseiten/Store-Texte, Apify: 11 Play-Bewertungen).
 Status: **Vorschlag, wartet auf Stefans Freigabe.**
 
 ## A. Übernehmen (passt zu den Entscheidungen)

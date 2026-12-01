@@ -25,7 +25,7 @@ Quelle: https://github.com/GoogleChromeLabs/bubblewrap/blob/main/packages/cli/RE
 
 ## Bauen
 
-1. Leeren Ordner **außerhalb** des Kilossos-Repos anlegen, z. B. `Desktop\Kilossos-Android`
+1. Leeren Ordner **außerhalb** des Kilossos-Repos anlegen, z. B. `Projekte\Kilossos-Android`
    (dort entstehen der Signaturschlüssel und Android-Dateien; nichts davon gehört ins öffentliche Repo).
 2. Darin: `bubblewrap init --manifest https://<domain>/manifest.webmanifest`
    Bubblewrap fragt die Werte ab. Vorschläge:
