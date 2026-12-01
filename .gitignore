@@ -3,6 +3,7 @@ node_modules/
 Thumbs.db
 .claude/settings.local.json
 AGENTS.md
+CLAUDE.md
 .superpowers/
 .claude/skills/
 skills-lock.json
