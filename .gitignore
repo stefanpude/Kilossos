@@ -4,6 +4,7 @@ Thumbs.db
 .claude/settings.local.json
 AGENTS.md
 CLAUDE.md
+.obsidian/
 .superpowers/
 .claude/skills/
 skills-lock.json
