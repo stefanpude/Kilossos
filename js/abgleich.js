@@ -43,34 +43,40 @@ export async function entschluesseln(s, blob) {
 const anfrage = (url, s, optionen) =>
   fetch(`${url}/v1/${s.raum}`, { cache: "no-store", signal: AbortSignal.timeout(20000), ...optionen });
 
-// null: noch nichts auf dem Server. Sonst { inhalt, stand }.
-export async function hole(url, s) {
-  const antwort = await anfrage(url, s);
+// null: noch nichts auf dem Server. "unveraendert": noch der Stand mit dieser Marke, ohne Download.
+// Sonst { inhalt, stand, marke }.
+export async function hole(url, s, marke) {
+  const antwort = await anfrage(url, s, marke ? { headers: { "If-None-Match": marke } } : {});
+  if (antwort.status === 304) return "unveraendert";
   if (antwort.status === 404) return null;
   if (!antwort.ok) throw new Error(`Server: ${antwort.status}`);
   const stand = Number(antwort.headers.get("X-Stand"));
-  return { inhalt: await entschluesseln(s, new Uint8Array(await antwort.arrayBuffer())), stand };
+  return { inhalt: await entschluesseln(s, new Uint8Array(await antwort.arrayBuffer())), stand, marke: antwort.headers.get("ETag") };
 }
 
-// Nur wenn der Server noch genau diesen Stand hat, sonst Konflikt. Gibt den neuen Stand zurück.
+// Nur wenn der Server noch genau diesen Stand hat, sonst Konflikt. Gibt { stand, marke } zurück.
 export async function sende(url, s, inhalt, stand) {
   const antwort = await anfrage(url, s, { method: "PUT", headers: { "If-Match": String(stand) }, body: await verschluesseln(s, inhalt) });
   if (antwort.status === 412) throw new Konflikt("Der Server hat einen neueren Stand.");
   if (!antwort.ok) throw new Error(`Server: ${antwort.status}`);
-  return Number(antwort.headers.get("X-Stand"));
+  return { stand: Number(antwort.headers.get("X-Stand")), marke: antwort.headers.get("ETag") };
 }
 
-// Ein ganzer Abgleich. eigen: { daten, vermerke }, bleibt unverändert. Gibt den gemeinsamen Stand zurück.
+// Ein ganzer Abgleich. eigen: { daten, vermerke, marke? }, bleibt unverändert. Gibt den gemeinsamen Stand zurück.
+// marke nur mitgeben, wenn seit dem letzten Abgleich nichts vermerkt wurde. Dann heißt null: nichts Neues.
 // Bei gleicher Zeit gilt der Server, beim ersten Verbinden also das erste Handy.
 export async function abgleichen(url, s, eigen, jetzt) {
   const hier = structuredClone(eigen);
-  vermerken(hier.daten, hier.vermerke, jetzt);
+  const geaendert = vermerken(hier.daten, hier.vermerke, jetzt);
+  const marke = geaendert ? undefined : hier.marke;
+  delete hier.marke;
   // Schon vor dem ersten Senden prüfen: Was die Prüfung ergänzt, gälte sonst beim nächsten Mal als Unterschied.
   const heute = new Date(jetzt).toISOString().slice(0, 10);
   if (!sicherungPruefen(hier.daten, heute)) throw new Error("Der Stand auf diesem Handy ist ungültig.");
   hier.vermerke.pruef = startVermerke(hier.daten).pruef;
   for (let versuch = 0; versuch < 6; versuch++) {
-    const server = await hole(url, s);
+    const server = await hole(url, s, marke);
+    if (server === "unveraendert") return null;
     let neu = hier;
     if (server) {
       const dort = server.inhalt;
@@ -79,11 +85,11 @@ export async function abgleichen(url, s, eigen, jetzt) {
       neu = zusammenfuehren(dort, hier, jetzt);
       if (!sicherungPruefen(neu.daten, heute)) throw new Error("Der gemeinsame Stand ist ungültig.");
       neu.vermerke.pruef = startVermerke(neu.daten).pruef;
-      if (gleicherStand(neu, dort)) return neu;
+      if (gleicherStand(neu, dort)) return { ...neu, marke: server.marke };
     }
     try {
-      await sende(url, s, neu, server?.stand ?? 0);
-      return neu;
+      const { marke: neueMarke } = await sende(url, s, neu, server?.stand ?? 0);
+      return { ...neu, marke: neueMarke };
     } catch (fehler) {
       if (!(fehler instanceof Konflikt)) throw fehler;
     }

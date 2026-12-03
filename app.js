@@ -3024,7 +3024,7 @@ function abgleichServer() {
   return ["localhost", "127.0.0.1"].includes(location.hostname) ? "http://127.0.0.1:8081" : "";
 }
 
-// { code, vermerke, zuletzt } oder null
+// { code, vermerke, zuletzt, marke } oder null. marke fehlt, solange Änderungen noch nicht gesendet sind.
 function abgleichLesen() {
   if (demo) return null;
   try {
@@ -3051,7 +3051,10 @@ function abgleichMerken(stand) {
 function abgleichVermerken(neueDaten) {
   const stand = abgleichLesen();
   if (!stand) return;
-  if (vermerken(neueDaten, stand.vermerke, Date.now())) abgleichMerken(stand);
+  if (vermerken(neueDaten, stand.vermerke, Date.now())) {
+    delete stand.marke;
+    abgleichMerken(stand);
+  }
   clearTimeout(abgleichVermerken.uhr);
   abgleichVermerken.uhr = setTimeout(abgleichLauf, 2000);
 }
@@ -3165,7 +3168,7 @@ function abgleichUebernehmen(code, neu, vorher) {
   } catch {
     return "Der Speicher ist voll. Es wurde nichts geändert.";
   }
-  const gespeichert = abgleichMerken({ code, vermerke: neu.vermerke, zuletzt: Date.now() });
+  const gespeichert = abgleichMerken({ code, vermerke: neu.vermerke, zuletzt: Date.now(), marke: neu.marke });
   if (JSON.stringify(neu.daten) !== vorher) {
     daten = neu.daten;
     tier = aktivesTier(daten, tier.id);
@@ -3185,9 +3188,12 @@ async function abgleichLauf(vonHand = false) {
   let text;
   try {
     const vorher = JSON.stringify(daten);
-    const neu = await abgleichen(abgleichServer(), await schluesselAus(stand.code), { daten, vermerke: stand.vermerke }, Date.now());
+    const neu = await abgleichen(abgleichServer(), await schluesselAus(stand.code), { daten, vermerke: stand.vermerke, marke: stand.marke }, Date.now());
     // Währenddessen getrennt oder ein Fenster geöffnet: nichts übernehmen.
-    if (abgleichLesen()?.code === stand.code && !gesperrt()) text = abgleichUebernehmen(stand.code, neu, vorher) ?? undefined;
+    if (!neu) {
+      const aktuell = abgleichLesen();
+      if (aktuell?.code === stand.code) abgleichMerken({ ...aktuell, zuletzt: Date.now() });
+    } else if (abgleichLesen()?.code === stand.code && !gesperrt()) text = abgleichUebernehmen(stand.code, neu, vorher) ?? undefined;
   } catch (fehler) {
     text = abgleichFehlerText(fehler);
   } finally {

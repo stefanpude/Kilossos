@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { neuerCode, codeAusText, schluesselAus, verschluesseln, entschluesseln, hole, sende, Konflikt, abgleichen } from "../js/abgleich.js";
-import { startVermerke } from "../js/zusammenfuehren.js";
+import { startVermerke, vermerken } from "../js/zusammenfuehren.js";
 import { erstelleServer } from "../abgleich-server/server.js";
 
 async function mitServer(pruefung, optionen = {}) {
@@ -47,10 +47,10 @@ test("senden und holen; ein veralteter Stand wird abgelehnt statt überschrieben
   await mitServer(async (url) => {
     const s = await schluesselAus(neuerCode());
     assert.equal(await hole(url, s), null);
-    assert.equal(await sende(url, s, { n: 1 }, 0), 1);
-    assert.equal(await sende(url, s, { n: 2 }, 1), 2);
+    assert.equal((await sende(url, s, { n: 1 }, 0)).stand, 1);
+    const { marke } = await sende(url, s, { n: 2 }, 1);
     await assert.rejects(sende(url, s, { n: 99 }, 1), Konflikt);
-    assert.deepEqual(await hole(url, s), { inhalt: { n: 2 }, stand: 2 });
+    assert.deepEqual(await hole(url, s), { inhalt: { n: 2 }, stand: 2, marke });
   });
 });
 
@@ -123,8 +123,8 @@ test("abgleichen: zwei Handys haben danach denselben Stand, Löschen eingeschlos
 test("abgleichen: ohne Änderung wird nichts gesendet", async () => {
   await mitServer(async (url) => {
     const s = await schluesselAus(neuerCode());
-    let a = await abgleichen(url, s, geraet(), 100);
-    a = await abgleichen(url, s, a, 200);
+    const a = await abgleichen(url, s, geraet(), 100);
+    await abgleichen(url, s, a, 200);
     assert.equal((await hole(url, s)).stand, 1);
   });
 });
@@ -162,5 +162,48 @@ test("abgleichen: kaputter oder fremder Stand auf dem Server wird nicht übernom
     fremd.daten.tiere[0].id = "andere";
     await sende(url, s, fremd, 1);
     await assert.rejects(abgleichen(url, s, geraet(), 100), /anderen Tieren/);
+  });
+});
+
+test("hole: unverändert wird ohne Inhalt beantwortet, nach einer Änderung kommt der neue Stand", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    const { marke } = await sende(url, s, { n: 1 }, 0);
+    assert.equal(await hole(url, s, marke), "unveraendert");
+    const antwort = await fetch(`${url}/v1/${s.raum}`, { headers: { "If-None-Match": marke } });
+    assert.equal(antwort.status, 304);
+    assert.equal((await antwort.arrayBuffer()).byteLength, 0);
+    await sende(url, s, { n: 2 }, 1);
+    assert.deepEqual((await hole(url, s, marke)).inhalt, { n: 2 });
+  });
+});
+
+test("abgleichen: nichts Neues ergibt null, eigene Änderungen gehen trotzdem raus", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    const a = await abgleichen(url, s, geraet(), 100);
+    assert.equal(await abgleichen(url, s, a, 200), null);
+    futtern(a, "neu");
+    assert.equal((await abgleichen(url, s, a, 300)).daten.mahlzeiten.length, 1);
+    assert.equal((await hole(url, s)).inhalt.daten.mahlzeiten.length, 1);
+  });
+});
+
+test("abgleichen: schon vermerkte, noch nicht gesendete Änderung geht ohne Marke raus", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    const a = await abgleichen(url, s, geraet(), 100);
+    futtern(a, "neu");
+    vermerken(a.daten, a.vermerke, 150);
+    await abgleichen(url, s, { daten: a.daten, vermerke: a.vermerke }, 200);
+    assert.equal((await hole(url, s)).inhalt.daten.mahlzeiten.length, 1);
+  });
+});
+
+test("Server: erlaubt die Nachfrage nach Neuem auch von der App-Adresse aus", async () => {
+  await mitServer(async (url) => {
+    const a = await fetch(`${url}/v1/${"a".repeat(64)}`, { method: "OPTIONS", headers: { Origin: "https://kilossos.de" } });
+    assert.match(a.headers.get("access-control-allow-headers"), /If-None-Match/);
+    assert.match(a.headers.get("access-control-expose-headers"), /ETag/);
   });
 });

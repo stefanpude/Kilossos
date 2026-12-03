@@ -4,9 +4,11 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 
 const BEHALTEN = 10;
+const marke = (inhalt) => `"${crypto.createHash("sha256").update(inhalt).digest("hex")}"`;
 
 export function erstelleServer({ ordner, herkunft, maxRaeume = 1, maxBytes = 8 * 1024 * 1024 }) {
   fs.mkdirSync(ordner, { recursive: true });
@@ -37,8 +39,8 @@ export function erstelleServer({ ordner, herkunft, maxRaeume = 1, maxBytes = 8 *
     if (herkunft.includes(anfrage.headers.origin)) {
       antwort.setHeader("Access-Control-Allow-Origin", anfrage.headers.origin);
       antwort.setHeader("Access-Control-Allow-Methods", "GET, PUT");
-      antwort.setHeader("Access-Control-Allow-Headers", "If-Match");
-      antwort.setHeader("Access-Control-Expose-Headers", "X-Stand");
+      antwort.setHeader("Access-Control-Allow-Headers", "If-Match, If-None-Match");
+      antwort.setHeader("Access-Control-Expose-Headers", "X-Stand, ETag");
     }
     antwort.setHeader("Vary", "Origin");
     antwort.setHeader("Cache-Control", "no-store");
@@ -48,7 +50,10 @@ export function erstelleServer({ ordner, herkunft, maxRaeume = 1, maxBytes = 8 *
     if (anfrage.method === "GET") {
       const stand = staende(raum).at(-1);
       if (!stand) return ende(404);
-      return ende(200, { "Content-Type": "application/octet-stream", "X-Stand": stand }, fs.readFileSync(path.join(ordner, raum, String(stand))));
+      const inhalt = fs.readFileSync(path.join(ordner, raum, String(stand)));
+      const kopf = { "X-Stand": stand, ETag: marke(inhalt) };
+      if (anfrage.headers["if-none-match"] === kopf.ETag) return ende(304, kopf);
+      return ende(200, { ...kopf, "Content-Type": "application/octet-stream" }, inhalt);
     }
     if (anfrage.method !== "PUT") return ende(405);
     const erwartet = anfrage.headers["if-match"];
@@ -63,8 +68,9 @@ export function erstelleServer({ ordner, herkunft, maxRaeume = 1, maxBytes = 8 *
     anfrage.on("end", () => {
       if (antwort.headersSent) return;
       try {
-        const [status, stand] = schreiben(raum, Number(erwartet), Buffer.concat(teile));
-        ende(status, stand ? { "X-Stand": stand } : {});
+        const inhalt = Buffer.concat(teile);
+        const [status, stand] = schreiben(raum, Number(erwartet), inhalt);
+        ende(status, stand ? { "X-Stand": stand, ETag: marke(inhalt) } : {});
       } catch (fehler) {
         console.error(fehler.message);
         ende(500);
