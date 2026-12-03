@@ -92,6 +92,9 @@ import { uhrzeitVorbelegung, tagAusKalender } from "./js/nachtragen.js";
 import { wieGestern, ausgeblendet, blendeAus, blendeEin, AUS_SCHLUESSEL } from "./js/wie-gestern.js";
 import { zuruecktaste } from "./js/zurueck.js";
 import { profilAktion, zoomVon } from "./js/profilbild.js";
+import { vermerken, startVermerke, gemeinsamesTier, unterschiede } from "./js/zusammenfuehren.js";
+import { neuerCode, codeAusText, schluesselAus, hole, abgleichen } from "./js/abgleich.js";
+import { qrSvg } from "./js/qr.js";
 
 // Offline-Fähigkeit: den Service Worker anmelden, sobald die Seite geladen ist.
 if ("serviceWorker" in navigator) {
@@ -150,6 +153,7 @@ let einrichtungLaeuft = false;
 function speichern(neueDaten) {
   if (einrichtungLaeuft) throw new Error("Während der Einrichtung wird nichts gespeichert.");
   speichernInSpeicher(neueDaten);
+  abgleichVermerken(neueDaten);
 }
 if (demo) {
   demoModus(true);
@@ -180,6 +184,8 @@ if (demo) {
 let daten;
 try {
   einrichtungLaeuft = !demo && istErsterStart();
+  // Daten weg, Verbindung noch da: trennen. Sonst sähe es so aus, als wäre alles gelöscht worden.
+  if (einrichtungLaeuft) abgleichVergessen();
   daten = laden();
 } catch (fehler) {
   zeigeLadeFehler(fehler);
@@ -262,6 +268,7 @@ function zeigeLadeFehler(fehler) {
     if (!pruefung) return alert("Diese Datei ist keine gültige Kilossos-Sicherung.");
     if (!(await bestaetigt({ text: einleseFrage(neu, pruefung, " Die unlesbaren Daten auf diesem Gerät werden dadurch ersetzt."), ja: "Einlesen", gefahr: true }))) return;
     try {
+      abgleichVergessen();
       speichernInSpeicher(neu);
     } catch {
       return alert("Die Sicherung passt nicht in den Speicher dieses Browsers. Es wurde nichts geändert.");
@@ -2995,11 +3002,13 @@ $("import-datei").addEventListener("change", async (ereignis) => {
     alert("Diese Datei ist keine gültige Kilossos-Sicherung.");
     return;
   }
-  const ersetzen = einrichtungLaeuft ? "" : " Alle Einträge auf diesem Handy werden dadurch ersetzt.";
+  const ersetzen = einrichtungLaeuft ? "" : ` Alle Einträge auf diesem Handy werden dadurch ersetzt.${abgleichLesen() ? " Der Abgleich mit dem anderen Handy wird dabei getrennt." : ""}`;
   // Rot, wenn die Sicherung Einträge ersetzt; in der Einrichtung gibt es noch nichts zu ersetzen.
   if (!(await bestaetigt({ text: einleseFrage(neu, pruefung, ersetzen), ja: "Einlesen", gefahr: !einrichtungLaeuft }))) return;
   try {
     // Auch während der Einrichtung erlaubt: Die Sicherung ersetzt den Platzhalter vollständig.
+    // Vorher trennen: Was die Sicherung ersetzt, darf auf dem anderen Handy nicht als gelöscht gelten.
+    abgleichVergessen();
     speichernInSpeicher(neu);
   } catch {
     alert("Die Sicherung passt nicht in den Speicher dieses Browsers (oder er ist gesperrt, z. B. im privaten Modus). Es wurde nichts geändert.");
@@ -3007,6 +3016,208 @@ $("import-datei").addEventListener("change", async (ereignis) => {
   }
   location.reload();
 });
+
+// ---------- Abgleich mit einem zweiten Handy (Haustest 0.97.0) ----------
+
+// Nur lokal gesetzt, bis der Server online ist. Leer: der Abgleich ist überall unsichtbar.
+function abgleichServer() {
+  return ["localhost", "127.0.0.1"].includes(location.hostname) ? "http://127.0.0.1:8081" : "";
+}
+
+// { code, vermerke, zuletzt } oder null
+function abgleichLesen() {
+  if (demo) return null;
+  try {
+    return JSON.parse(localStorage.getItem("kilossos-abgleich"));
+  } catch {
+    return null;
+  }
+}
+
+function abgleichVergessen() {
+  if (!demo) localStorage.removeItem("kilossos-abgleich");
+}
+
+// Immer erst die Daten speichern, dann die Vermerke: Andersherum sähe ein Abbruch dazwischen wie eine Löschung aus.
+function abgleichMerken(stand) {
+  try {
+    localStorage.setItem("kilossos-abgleich", JSON.stringify(stand));
+    return true;
+  } catch {
+    return false; // Speicher voll: Der alte Vermerk bleibt, beim nächsten Abgleich wird neu verglichen.
+  }
+}
+
+function abgleichVermerken(neueDaten) {
+  const stand = abgleichLesen();
+  if (!stand) return;
+  if (vermerken(neueDaten, stand.vermerke, Date.now())) abgleichMerken(stand);
+  clearTimeout(abgleichVermerken.uhr);
+  abgleichVermerken.uhr = setTimeout(abgleichLauf, 2000);
+}
+
+function zeichneAbgleich(text) {
+  const stand = abgleichLesen();
+  let frei = false;
+  try {
+    if (new URLSearchParams(location.search).has("abgleich")) localStorage.setItem("kilossos-abgleich-test", "1");
+    frei = localStorage.getItem("kilossos-abgleich-test") === "1";
+  } catch {
+    // Speicher gesperrt: bleibt unsichtbar.
+  }
+  $("abgleich-eintrag").hidden = demo || einrichtungLaeuft || !abgleichServer() || !(frei || stand);
+  const zuletzt = stand?.zuletzt ? new Date(stand.zuletzt).toLocaleString("de-DE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : null;
+  const status = !stand ? "Nicht verbunden." : zuletzt ? `Zuletzt abgeglichen: ${zuletzt} Uhr` : "Noch nicht abgeglichen.";
+  $("abgleich-status").textContent = status;
+  $("abgleich-text").textContent =
+    text ?? (stand ? `${status} Scanne diesen Code mit dem anderen Handy. Zeig ihn sonst niemandem.` : "Danach stehen auf beiden Handys dieselben Einträge. Sie werden verschlüsselt übertragen.");
+  $("abgleich-frei").hidden = !!stand;
+  $("abgleich-verbunden").hidden = !stand;
+  $("abgleich-qr").innerHTML = stand ? qrSvg(`kilossos:${stand.code}`) : "";
+}
+
+let abgleichStopp = null;
+function abgleichKameraAus() {
+  abgleichStopp?.();
+  abgleichStopp = null;
+  $("abgleich-bild").hidden = true;
+}
+
+function abgleichOeffnen() {
+  $("form-abgleich").reset();
+  zeichneAbgleich();
+  $("dialog-abgleich").showModal();
+}
+$("dialog-abgleich").addEventListener("close", () => {
+  abgleichKameraAus();
+  abgleichLauf();
+});
+$("abgleich-code").addEventListener("keydown", (ereignis) => {
+  if (ereignis.key !== "Enter") return;
+  ereignis.preventDefault();
+  abgleichVerbinden(codeAusText(ereignis.target.value));
+});
+
+async function abgleichScannen() {
+  if (!(await kameraScanMoeglich(["qr_code"]))) return zeichneAbgleich("Dieses Handy kann den QR-Code nicht scannen. Kopiere den Code auf dem ersten Handy und füge ihn hier ein.");
+  abgleichKameraAus();
+  $("abgleich-bild").hidden = false;
+  try {
+    const stopp = await starteScanner($("abgleich-video"), (text) => {
+      const code = codeAusText(text);
+      if (!code) return false;
+      $("abgleich-bild").hidden = true;
+      abgleichVerbinden(code);
+      return true;
+    }, ["qr_code"]);
+    if ($("dialog-abgleich").open) abgleichStopp = stopp;
+    else stopp();
+  } catch {
+    abgleichKameraAus();
+    zeichneAbgleich("Kilossos darf die Kamera nicht nutzen. Füge stattdessen den Code ein.");
+  }
+}
+
+// erstes: dieses Handy legt den gemeinsamen Stand an. Sonst kommt der Code vom ersten Handy.
+let abgleichVerbindet = false;
+async function abgleichVerbinden(code, erstes = false) {
+  if (!code) return zeichneAbgleich("Das ist kein Verbindungscode von Kilossos.");
+  if (abgleichVerbindet || demo || einrichtungLaeuft) return;
+  abgleichVerbindet = true;
+  zeichneAbgleich("Verbinde …");
+  try {
+    const s = await schluesselAus(code);
+    const server = await hole(abgleichServer(), s);
+    if (!erstes) {
+      if (!server) return zeichneAbgleich("Zu diesem Code gibt es keine Daten. Starte zuerst auf dem ersten Handy.");
+      if (!gemeinsamesTier(daten, server.inhalt.daten)) return zeichneAbgleich("Der Code gehört zu anderen Tieren. Das geht nur mit einem Handy, das einmal eine Sicherung vom ersten eingelesen hat.");
+      const u = unterschiede(daten, server.inhalt.daten);
+      const ja = await bestaetigt({
+        text: `Nur auf diesem Handy: ${u.nurHier}. Nur auf dem anderen: ${u.nurDort}. Verschieden: ${u.anders}. Alle Einträge bleiben. Bei verschiedenen gilt das andere Handy. Vorher wird eine Sicherung gespeichert. Verbinden?`,
+        ja: "Verbinden",
+      });
+      if (!ja) return zeichneAbgleich();
+    }
+    exportieren();
+    const eigen = { daten: structuredClone(daten), vermerke: startVermerke(daten) };
+    const neu = await abgleichen(abgleichServer(), s, eigen, Date.now());
+    const fehler = abgleichUebernehmen(code, neu, JSON.stringify(eigen.daten));
+    zeichneAbgleich(fehler ?? undefined);
+  } catch (fehler) {
+    zeichneAbgleich(abgleichFehlerText(fehler));
+  } finally {
+    abgleichVerbindet = false;
+  }
+}
+
+function abgleichFehlerText(fehler) {
+  if (fehler.message === "Server: 403") return "Der Server nimmt keinen weiteren Haushalt an.";
+  if (fehler.message.startsWith("Der Code") || fehler.message.startsWith("Der Stand")) return fehler.message;
+  return "Der Server ist gerade nicht erreichbar. Deine Einträge bleiben auf diesem Handy, es wird später abgeglichen.";
+}
+
+// Gibt null zurück, wenn der gemeinsame Stand übernommen ist, sonst einen Satz für den Nutzer.
+function abgleichUebernehmen(code, neu, vorher) {
+  // Inzwischen etwas eingetragen: nichts überschreiben, der nächste Lauf nimmt es mit.
+  if (JSON.stringify(daten) !== vorher) return "Es wurde gerade etwas eingetragen. Bitte noch einmal.";
+  try {
+    speichernInSpeicher(neu.daten);
+  } catch {
+    return "Der Speicher ist voll. Es wurde nichts geändert.";
+  }
+  const gespeichert = abgleichMerken({ code, vermerke: neu.vermerke, zuletzt: Date.now() });
+  if (JSON.stringify(neu.daten) !== vorher) {
+    daten = neu.daten;
+    tier = aktivesTier(daten, tier.id);
+    zeichneAlles();
+  }
+  return gespeichert ? null : "Der Speicher ist voll, der Abgleich konnte nicht vermerkt werden.";
+}
+
+let abgleichLaeuft = false;
+async function abgleichLauf(vonHand = false) {
+  const stand = abgleichLesen();
+  if (!stand || !abgleichServer() || einrichtungLaeuft || abgleichLaeuft) return;
+  // Offenes Fenster: Eine Eingabe hängt noch am alten Stand. Nach dem Schließen läuft der nächste Abgleich.
+  const gesperrt = () => [...document.querySelectorAll("dialog[open]")].some((d) => !(vonHand === true && d.id === "dialog-abgleich"));
+  if (gesperrt()) return;
+  abgleichLaeuft = true;
+  let text;
+  try {
+    const vorher = JSON.stringify(daten);
+    const neu = await abgleichen(abgleichServer(), await schluesselAus(stand.code), { daten, vermerke: stand.vermerke }, Date.now());
+    // Währenddessen getrennt oder ein Fenster geöffnet: nichts übernehmen.
+    if (abgleichLesen()?.code === stand.code && !gesperrt()) text = abgleichUebernehmen(stand.code, neu, vorher) ?? undefined;
+  } catch (fehler) {
+    text = abgleichFehlerText(fehler);
+  } finally {
+    abgleichLaeuft = false;
+  }
+  if (vonHand === true || !$("dialog-abgleich").open) zeichneAbgleich(text);
+}
+
+async function abgleichKopieren() {
+  try {
+    await navigator.clipboard.writeText(abgleichLesen().code);
+    zeigeToast("Code kopiert");
+  } catch {
+    zeigeToast("Kopieren ging nicht. Scanne den QR-Code.", 3000);
+  }
+}
+
+async function abgleichTrennen() {
+  if (!(await bestaetigt({ text: "Dieses Handy trennen? Alle Einträge bleiben hier. Neue werden nicht mehr abgeglichen.", ja: "Trennen", gefahr: true }))) return;
+  abgleichVergessen();
+  zeichneAbgleich();
+}
+
+if (!demo) {
+  zeichneAbgleich();
+  abgleichLauf();
+  setInterval(() => document.visibilityState === "visible" && abgleichLauf(), 30000);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && abgleichLauf());
+  window.addEventListener("online", () => abgleichLauf());
+}
 
 // Recht auf Löschung (DSGVO): alles, was Kilossos auf diesem Gerät gespeichert hat. Doppelt nachfragen.
 async function allesLoeschen() {
@@ -3427,6 +3638,20 @@ document.addEventListener("click", (ereignis) => {
       return window.print();
     case "export":
       return exportieren();
+    case "abgleich-oeffnen":
+      return abgleichOeffnen();
+    case "abgleich-neu":
+      return abgleichVerbinden(neuerCode(), true);
+    case "abgleich-scannen":
+      return abgleichScannen();
+    case "abgleich-code":
+      return abgleichVerbinden(codeAusText($("abgleich-code").value));
+    case "abgleich-kopieren":
+      return abgleichKopieren();
+    case "abgleich-jetzt":
+      return abgleichLauf(true);
+    case "abgleich-trennen":
+      return abgleichTrennen();
     case "einrichtung-weiter":
       zeigeFehler("einrichtung-fehler", "");
       return einrichtungSchritt(Number(ziel.dataset.schritt));

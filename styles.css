@@ -938,6 +938,8 @@ dialog.profilbild-gross[open] { animation: none; }
 .profilbild-profil:focus-visible, .profilbild-zu:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 dialog form, .willkommen form { display: grid; gap: 14px; }
+#abgleich-frei:not([hidden]), #abgleich-verbunden:not([hidden]) { display: grid; gap: 14px; }
+#abgleich-qr svg { display: block; width: min(100%, 280px); margin: 0 auto; }
 dialog h2 { margin: 0; font-size: 1.3125rem; }
 /* Zwischenüberschriften im Freigabe-Fenster (0.42.5): Plan oben, Befund mit Linie darüber abgesetzt. */
 .form-abschnitt { margin: 4px 0 -6px; font-size: 1.0625rem; }

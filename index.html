@@ -299,6 +299,11 @@
           <span class="weiter" data-symbol="weiter"></span>
           <input type="file" accept="application/json,.json" id="import-datei" class="nur-vorlesen">
         </label>
+        <button type="button" class="eintrag" data-aktion="abgleich-oeffnen" id="abgleich-eintrag" hidden>
+          <span data-symbol="einlesen"></span>
+          <span class="text">Mit anderem Handy abgleichen<small id="abgleich-status"></small></span>
+          <span class="weiter" data-symbol="weiter"></span>
+        </button>
       </div>
       <div class="speicher-belegt mehr-hinweis" id="speicher-belegt" hidden>
         <span class="speicher-balken" aria-hidden="true"><span id="speicher-balken-wert"></span></span>
@@ -351,7 +356,7 @@
           <span data-symbol="katzenkopf"></span><span class="text">Demo ansehen<small>Beispieldaten von Kito und Zuki über ein halbes Jahr. Deine Einträge bleiben, wie sie sind.</small></span><span class="weiter" data-symbol="weiter"></span>
         </a>
         <div class="eintrag">
-          <span data-symbol="info"></span><span class="text" id="version">Version 0.96.4</span>
+          <span data-symbol="info"></span><span class="text" id="version">Version 0.97.0</span>
         </div>
       </div>
     </section>
@@ -576,6 +581,32 @@
         <input type="search" id="liste-suche" autocomplete="off" placeholder="z. B. Hill's oder Sheba">
       </label>
       <div class="liste-gruppen" id="liste-treffer"></div>
+      <div class="knoepfe">
+        <button value="abbrechen" formnovalidate class="knopf-zweit">Schließen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Abgleich mit einem zweiten Handy (Haustest, nur nach Öffnen mit „?abgleich“) -->
+  <dialog id="dialog-abgleich">
+    <form method="dialog" id="form-abgleich">
+      <h2 tabindex="-1" autofocus>Mit anderem Handy abgleichen</h2>
+      <p class="tipp" id="abgleich-text" aria-live="polite"></p>
+      <div id="abgleich-frei">
+        <button type="button" class="knopf-haupt" data-aktion="abgleich-neu">Dieses Handy ist das erste</button>
+        <button type="button" class="knopf-zweit" data-aktion="abgleich-scannen">QR-Code vom ersten Handy scannen</button>
+        <div class="scanner-bild" id="abgleich-bild" hidden><video id="abgleich-video" playsinline muted></video></div>
+        <label>Oder Code einfügen
+          <input id="abgleich-code" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </label>
+        <button type="button" class="knopf-zweit" data-aktion="abgleich-code">Mit diesem Code verbinden</button>
+      </div>
+      <div id="abgleich-verbunden" hidden>
+        <div id="abgleich-qr"></div>
+        <button type="button" class="knopf-zweit" data-aktion="abgleich-kopieren">Code kopieren</button>
+        <button type="button" class="knopf-haupt" data-aktion="abgleich-jetzt">Jetzt abgleichen</button>
+        <button type="button" class="knopf-gefahr" data-aktion="abgleich-trennen">Dieses Handy trennen</button>
+      </div>
       <div class="knoepfe">
         <button value="abbrechen" formnovalidate class="knopf-zweit">Schließen</button>
       </div>

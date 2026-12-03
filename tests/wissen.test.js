@@ -204,9 +204,9 @@ test("0.96.3: Impressum und Datenschutz ohne Platzhalter, mit c/o-Anschrift und 
   }
 });
 
-test("Version 0.96.4: Cache v175 mit js/wie-gestern.js, js/profilbild.js, js/zurueck.js, js/rueckfrage.js, js/nachtragen.js und der Demo (Kito und Zuki), Versionszeile unter „Mehr“", () => {
+test("Version 0.97.0: Cache v176 mit js/wie-gestern.js, js/profilbild.js, js/zurueck.js, js/rueckfrage.js, js/nachtragen.js und der Demo (Kito und Zuki), Versionszeile unter „Mehr“", () => {
   const sw = lies("sw.js");
-  assert.match(sw, /const CACHE_NAME = "kilossos-v175";/);
+  assert.match(sw, /const CACHE_NAME = "kilossos-v176";/);
   assert.match(sw, /"js\/wie-gestern\.js",/);
   assert.match(sw, /"js\/profilbild\.js",/);
   assert.match(sw, /"js\/zurueck\.js",/);
@@ -217,7 +217,7 @@ test("Version 0.96.4: Cache v175 mit js/wie-gestern.js, js/profilbild.js, js/zur
   assert.match(sw, /"js\/besondere-tage\.js",/);
   assert.match(sw, /"js\/freigaben\.js",/);
   assert.match(sw, /"js\/heute-grafiken\.js",/);
-  assert.match(lies("index.html"), /id="version">Version 0.96.4</);
+  assert.match(lies("index.html"), /id="version">Version 0.97.0</);
 });
 
 // 0.42.7: Wiege-Tipp Transportbox im Bereich „Auf dem Arm gewogen?“ (Ideen-Tafel, Halter 06.11.2026).

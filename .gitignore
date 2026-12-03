@@ -14,3 +14,6 @@ HANDOFF-archiv-*.md
 checklisten/
 playwright-report/
 test-results/
+
+# Abgleich-Server: verschlüsselte Stände nie hochladen
+abgleich-server/daten/

@@ -1,0 +1,166 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { neuerCode, codeAusText, schluesselAus, verschluesseln, entschluesseln, hole, sende, Konflikt, abgleichen } from "../js/abgleich.js";
+import { startVermerke } from "../js/zusammenfuehren.js";
+import { erstelleServer } from "../abgleich-server/server.js";
+
+async function mitServer(pruefung, optionen = {}) {
+  const ordner = fs.mkdtempSync(path.join(os.tmpdir(), "kilossos-abgleich-"));
+  const server = erstelleServer({ ordner, herkunft: ["https://kilossos.de"], ...optionen });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    await pruefung(`http://127.0.0.1:${server.address().port}`, ordner);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+    fs.rmSync(ordner, { recursive: true });
+  }
+}
+
+test("Code: eindeutig und aus dem QR-Text lesbar, Unsinn wird abgelehnt", () => {
+  const code = neuerCode();
+  assert.notEqual(code, neuerCode());
+  assert.equal(codeAusText(` kilossos:${code}\n`), code);
+  assert.equal(codeAusText(code), code);
+  assert.equal(codeAusText("4770608260286"), null);
+  assert.equal(codeAusText(code + "x"), null);
+});
+
+test("verschlüsselt und wieder lesbar, mit falschem Code nicht", async () => {
+  const s = await schluesselAus(neuerCode());
+  const blob = await verschluesseln(s, { name: "Kito" });
+  assert.ok(!Buffer.from(blob).toString("latin1").includes("Kito"));
+  assert.deepEqual(await entschluesseln(s, blob), { name: "Kito" });
+  await assert.rejects(entschluesseln(await schluesselAus(neuerCode()), blob));
+});
+
+test("derselbe Code ergibt auf jedem Gerät denselben Raum, der Code steht nicht darin", async () => {
+  const code = neuerCode();
+  assert.equal((await schluesselAus(code)).raum, (await schluesselAus(code)).raum);
+  assert.notEqual((await schluesselAus(code)).raum, code);
+});
+
+test("senden und holen; ein veralteter Stand wird abgelehnt statt überschrieben", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    assert.equal(await hole(url, s), null);
+    assert.equal(await sende(url, s, { n: 1 }, 0), 1);
+    assert.equal(await sende(url, s, { n: 2 }, 1), 2);
+    await assert.rejects(sende(url, s, { n: 99 }, 1), Konflikt);
+    assert.deepEqual(await hole(url, s), { inhalt: { n: 2 }, stand: 2 });
+  });
+});
+
+test("gleichzeitig gesendet: genau einer gewinnt", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    await sende(url, s, { n: 0 }, 0);
+    const e = await Promise.allSettled([1, 2, 3, 4].map((n) => sende(url, s, { n }, 1)));
+    assert.equal(e.filter((x) => x.status === "fulfilled").length, 1);
+  });
+});
+
+test("Server: nur so viele Haushalte wie erlaubt", async () => {
+  await mitServer(async (url) => {
+    await sende(url, await schluesselAus(neuerCode()), {}, 0);
+    await assert.rejects(sende(url, await schluesselAus(neuerCode()), {}, 0), /403/);
+  }, { maxRaeume: 1 });
+});
+
+test("Server: zu große Daten, falsche Pfade und fremde Herkunft abgelehnt", async () => {
+  await mitServer(async (url) => {
+    const raum = "a".repeat(64);
+    const put = (koerper) => fetch(`${url}/v1/${raum}`, { method: "PUT", body: koerper, headers: { "If-Match": "0" } });
+    assert.equal((await put(new Uint8Array(2000))).status, 413);
+    assert.equal((await fetch(`${url}/v1/..%2f..%2fetc`)).status, 404);
+    assert.equal((await fetch(`${url}/`)).status, 404);
+    const mit = (origin) => fetch(`${url}/v1/${raum}`, { method: "OPTIONS", headers: { Origin: origin } });
+    assert.equal((await mit("https://kilossos.de")).headers.get("access-control-allow-origin"), "https://kilossos.de");
+    assert.equal((await mit("https://boese.example")).headers.get("access-control-allow-origin"), null);
+  }, { maxBytes: 1000 });
+});
+
+test("Server: ältere Stände bleiben als Sicherung, höchstens zehn", async () => {
+  await mitServer(async (url, ordner) => {
+    const s = await schluesselAus(neuerCode());
+    for (let i = 0; i < 14; i++) await sende(url, s, { i }, i);
+    assert.equal(fs.readdirSync(path.join(ordner, s.raum)).length, 10);
+    assert.deepEqual((await hole(url, s)).inhalt, { i: 13 });
+  });
+});
+
+const bestand = () => ({
+  version: 1,
+  tiere: [{ id: "kito", name: "Kito", art: "katze" }],
+  futter: [{ id: "f", name: "Sheba", typ: "nass", kcalPro100g: 77 }],
+  mahlzeiten: [], gewichte: [], freigaben: [], besondereTage: [],
+});
+const geraet = () => ({ daten: bestand(), vermerke: startVermerke(bestand()) });
+const futtern = (g, id) => g.daten.mahlzeiten.push({ id, tierId: "kito", futterId: "f", gramm: 50, zeitpunkt: "2026-12-03T07:00:00.000Z" });
+
+test("abgleichen: zwei Handys haben danach denselben Stand, Löschen eingeschlossen", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    let a = geraet();
+    let b = geraet();
+    futtern(a, "ma");
+    futtern(b, "mb");
+    a = await abgleichen(url, s, a, 100);
+    b = await abgleichen(url, s, b, 200);
+    a = await abgleichen(url, s, a, 300);
+    assert.deepEqual(a.daten, b.daten);
+    assert.equal(a.daten.mahlzeiten.length, 2);
+    a.daten.mahlzeiten = a.daten.mahlzeiten.filter((m) => m.id !== "mb");
+    a = await abgleichen(url, s, a, 400);
+    b = await abgleichen(url, s, b, 500);
+    assert.deepEqual(b.daten.mahlzeiten.map((m) => m.id), ["ma"]);
+  });
+});
+
+test("abgleichen: ohne Änderung wird nichts gesendet", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    let a = await abgleichen(url, s, geraet(), 100);
+    a = await abgleichen(url, s, a, 200);
+    assert.equal((await hole(url, s)).stand, 1);
+  });
+});
+
+test("abgleichen: ändert die übergebenen Daten nicht", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    const a = geraet();
+    futtern(a, "ma");
+    const vorher = JSON.stringify(a);
+    await abgleichen(url, s, a, 100);
+    assert.equal(JSON.stringify(a), vorher);
+  });
+});
+
+test("abgleichen: gleichzeitig von drei Handys geht nichts verloren", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    await abgleichen(url, s, geraet(), 50);
+    await Promise.all(["m1", "m2", "m3"].map((id, i) => {
+      const g = geraet();
+      futtern(g, id);
+      return abgleichen(url, s, g, 100 + i);
+    }));
+    assert.equal((await hole(url, s)).inhalt.daten.mahlzeiten.length, 3);
+  });
+});
+
+test("abgleichen: kaputter oder fremder Stand auf dem Server wird nicht übernommen", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    await sende(url, s, { daten: { version: 2 }, vermerke: {} }, 0);
+    await assert.rejects(abgleichen(url, s, geraet(), 100), /Format/);
+    const fremd = geraet();
+    fremd.daten.tiere[0].id = "andere";
+    await sende(url, s, fremd, 1);
+    await assert.rejects(abgleichen(url, s, geraet(), 100), /anderen Tieren/);
+  });
+});

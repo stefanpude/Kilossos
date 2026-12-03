@@ -1,6 +1,6 @@
 // Speichert die App-Dateien auf dem Gerät, damit Kilossos auch ohne Internet startet.
 // Bei jeder Änderung an den Dateien CACHE_NAME hochzählen.
-const CACHE_NAME = "kilossos-v175";
+const CACHE_NAME = "kilossos-v176";
 const DATEIEN = [
   "./",
   "index.html",
@@ -36,6 +36,9 @@ const DATEIEN = [
   "js/wie-gestern.js",
   "js/zurueck.js",
   "js/profilbild.js",
+  "js/zusammenfuehren.js",
+  "js/abgleich.js",
+  "js/qr.js",
   "fonts/literata.woff2",
   "fonts/atkinson-hyperlegible-next.woff2",
   "demo/kito-simulation.json",
