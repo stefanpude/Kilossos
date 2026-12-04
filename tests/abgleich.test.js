@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { neuerCode, codeAusText, schluesselAus, verschluesseln, entschluesseln, hole, sende, Konflikt, abgleichen } from "../js/abgleich.js";
+import { neuerCode, codeAusText, schluesselAus, verschluesseln, entschluesseln, hole, sende, Konflikt, abgleichen, verbindungsLink } from "../js/abgleich.js";
 import { startVermerke, vermerken } from "../js/zusammenfuehren.js";
 import { erstelleServer } from "../abgleich-server/server.js";
 
@@ -215,4 +215,14 @@ test("App: Abgleich-Server ist auf kilossos.de die eigene HTTPS-Adresse, lokal d
   assert.equal(fuer("kilossos.de"), "https://abgleich.kilossos.de");
   assert.equal(fuer("localhost"), "http://127.0.0.1:8081");
   assert.equal(fuer("stefanpude.github.io"), "");
+});
+
+test("Verbindungslink: führt zu kilossos.de, der Code steht nur hinter # und kommt wieder heraus", () => {
+  const code = neuerCode();
+  const link = verbindungsLink(code);
+  assert.equal(link, `https://kilossos.de/#abgleich=${code}`);
+  assert.equal(new URL(link).search, "");
+  assert.equal(codeAusText(link), code);
+  assert.equal(codeAusText(`#abgleich=${code}`), code);
+  assert.equal(codeAusText(`https://boese.example/#abgleich=${code}`), null);
 });

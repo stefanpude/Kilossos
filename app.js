@@ -93,7 +93,7 @@ import { wieGestern, ausgeblendet, blendeAus, blendeEin, AUS_SCHLUESSEL } from "
 import { zuruecktaste } from "./js/zurueck.js";
 import { profilAktion, zoomVon } from "./js/profilbild.js";
 import { vermerken, startVermerke, gemeinsamesTier, unterschiede } from "./js/zusammenfuehren.js";
-import { neuerCode, codeAusText, schluesselAus, hole, abgleichen } from "./js/abgleich.js";
+import { neuerCode, codeAusText, schluesselAus, hole, abgleichen, verbindungsLink } from "./js/abgleich.js";
 import { qrSvg } from "./js/qr.js";
 
 // Offline-Fähigkeit: den Service Worker anmelden, sobald die Seite geladen ist.
@@ -3064,20 +3064,20 @@ function zeichneAbgleich(text) {
   const stand = abgleichLesen();
   let frei = false;
   try {
-    if (new URLSearchParams(location.search).has("abgleich")) localStorage.setItem("kilossos-abgleich-test", "1");
+    if (new URLSearchParams(location.search).has("abgleich") || location.hash.startsWith("#abgleich=")) localStorage.setItem("kilossos-abgleich-test", "1");
     frei = localStorage.getItem("kilossos-abgleich-test") === "1";
   } catch {
     // Speicher gesperrt: bleibt unsichtbar.
   }
   $("abgleich-eintrag").hidden = demo || einrichtungLaeuft || !abgleichServer() || !(frei || stand);
   const zuletzt = stand?.zuletzt ? new Date(stand.zuletzt).toLocaleString("de-DE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : null;
-  const status = !stand ? "Nicht verbunden." : zuletzt ? `Zuletzt abgeglichen: ${zuletzt} Uhr` : "Noch nicht abgeglichen.";
+  const status = !stand ? "Nicht verbunden." : zuletzt ? `Zuletzt abgeglichen: ${zuletzt} Uhr.` : "Noch nicht abgeglichen.";
   $("abgleich-status").textContent = status;
   $("abgleich-text").textContent =
-    text ?? (stand ? `${status} Scanne diesen Code mit dem anderen Handy. Zeig ihn sonst niemandem.` : "Danach stehen auf beiden Handys dieselben Einträge. Sie werden verschlüsselt übertragen.");
+    text ?? (stand ? `${status} Scanne den Code mit der Kamera des anderen Handys und öffne den Link in dem Browser, in dem Kilossos dort läuft. Zeig ihn sonst niemandem.` : "Danach stehen auf beiden Handys dieselben Einträge. Sie werden verschlüsselt übertragen.");
   $("abgleich-frei").hidden = !!stand;
   $("abgleich-verbunden").hidden = !stand;
-  $("abgleich-qr").innerHTML = stand ? qrSvg(`kilossos:${stand.code}`) : "";
+  $("abgleich-qr").innerHTML = stand ? qrSvg(verbindungsLink(stand.code)) : "";
 }
 
 let abgleichStopp = null;
@@ -3103,7 +3103,7 @@ $("abgleich-code").addEventListener("keydown", (ereignis) => {
 });
 
 async function abgleichScannen() {
-  if (!(await kameraScanMoeglich(["qr_code"]))) return zeichneAbgleich("Dieses Handy kann den QR-Code nicht scannen. Kopiere den Code auf dem ersten Handy und füge ihn hier ein.");
+  if (!(await kameraScanMoeglich(["qr_code"]))) return zeichneAbgleich("Scanne den QR-Code mit der Kamera-App und öffne den Link. Oder kopiere ihn auf dem ersten Handy und füge ihn hier ein.");
   abgleichKameraAus();
   $("abgleich-bild").hidden = false;
   try {
@@ -3205,8 +3205,8 @@ async function abgleichLauf(vonHand = false) {
 
 async function abgleichKopieren() {
   try {
-    await navigator.clipboard.writeText(abgleichLesen().code);
-    zeigeToast("Code kopiert");
+    await navigator.clipboard.writeText(verbindungsLink(abgleichLesen().code));
+    zeigeToast("Link kopiert");
   } catch {
     zeigeToast("Kopieren ging nicht. Scanne den QR-Code.", 3000);
   }
@@ -3218,8 +3218,25 @@ async function abgleichTrennen() {
   zeichneAbgleich();
 }
 
+// Über den Link aus dem QR-Code geöffnet: den Code sofort aus der Adresse nehmen (Verlauf, Teilen) und verbinden.
+// Verbunden wird nur nach der Rückfrage in abgleichVerbinden.
+function abgleichAusLink() {
+  if (!location.hash.startsWith("#abgleich=")) return;
+  const code = codeAusText(location.hash);
+  history.replaceState(null, "", location.pathname + location.search);
+  if (einrichtungLaeuft || !abgleichServer()) return zeigeToast("Richte zuerst Kilossos ein. Danach den Link noch einmal öffnen.", 5000);
+  abgleichOeffnen();
+  const stand = abgleichLesen();
+  if (stand?.code === code) return zeichneAbgleich("Dieses Handy ist schon verbunden.");
+  if (stand) return zeichneAbgleich("Dieses Handy ist schon mit einem anderen Code verbunden. Trenne es zuerst.");
+  abgleichVerbinden(code);
+}
+
 if (!demo) {
   zeichneAbgleich();
+  abgleichAusLink();
+  // Kilossos war im Tab schon offen und nur der Teil hinter # ändert sich: dann lädt die Seite nicht neu.
+  window.addEventListener("hashchange", abgleichAusLink);
   abgleichLauf();
   setInterval(() => document.visibilityState === "visible" && abgleichLauf(), 30000);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && abgleichLauf());

@@ -12,8 +12,14 @@ export function neuerCode() {
   return base64url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
+// Der Code steht hinter #: Dieser Teil eines Links geht nicht an den Server von kilossos.de.
+export function verbindungsLink(code) {
+  return `https://kilossos.de/#abgleich=${code}`;
+}
+
+// Nimmt den Code allein, den Link, das Stück ab # oder die frühere Form „kilossos:…“.
 export function codeAusText(text) {
-  return /^(?:kilossos:)?([A-Za-z0-9_-]{43})$/.exec(String(text).trim())?.[1] ?? null;
+  return /^(?:kilossos:|https:\/\/kilossos\.de\/(?:\?[^#]*)?#abgleich=|#abgleich=)?([A-Za-z0-9_-]{43})$/.exec(String(text).trim())?.[1] ?? null;
 }
 
 export async function schluesselAus(code) {
