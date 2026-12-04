@@ -11,6 +11,12 @@ Stand 04.12.2026. Hetzner Cloud CAX11 (Arm, 2 vCPU, 4 GB, Falkenstein), Ubuntu 2
 - Sicherheitsupdates täglich (unattended-upgrades), Neustart bei Bedarf um 04:00 (`/etc/apt/apt.conf.d/52kilossos`).
 - Hetzner-Firewall: 22 nur von der Heimadresse, 80 und 443 für alle, ICMP für alle.
 
+## Überwachung
+- GitHub Actions `.github/workflows/abgleich-pruefen.yml` prüft alle 30 Minuten Antwort und Zertifikat. Fehlschlag = Mail an
+  Stefan (GitHub-Einstellung „Actions: Benachrichtigung bei fehlgeschlagenen Workflows“ muss an sein).
+- Hetzner-Backups sind an (seit 04.12.2026).
+- Monatliche Erinnerung an die Routine: geplante Aufgabe `kilossos-server-routine` (1. des Monats).
+
 ## Neue Fassung aufspielen
 `server.js` nach `/opt/kilossos-abgleich/` kopieren, dann `systemctl restart kilossos-abgleich`.
 

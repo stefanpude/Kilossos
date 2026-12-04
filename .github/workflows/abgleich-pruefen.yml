@@ -1,0 +1,27 @@
+# Prüft alle 30 Minuten den Abgleich-Server. Schlägt der Lauf fehl, schickt GitHub dem Inhaber eine Mail.
+# Ohne Zugangsdaten: fragt nur eine leere Zufallskennung ab (Antwort 404 = Server und Programm laufen).
+name: Abgleich-Server prüfen
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Server antwortet
+        run: |
+          for versuch in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://abgleich.kilossos.de/v1/$(printf '0%.0s' $(seq 64))") || true
+            [ "$code" = "404" ] && { echo "Server antwortet (404 wie erwartet)."; exit 0; }
+            echo "Versuch $versuch: Antwort $code"; sleep 30
+          done
+          echo "::error::Der Abgleich-Server antwortet nicht richtig (zuletzt $code)."; exit 1
+      - name: Zertifikat noch mindestens 14 Tage gültig
+        run: |
+          ende=$(echo | openssl s_client -connect abgleich.kilossos.de:443 -servername abgleich.kilossos.de 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+          echo "Zertifikat gültig bis: $ende"
+          echo | openssl s_client -connect abgleich.kilossos.de:443 -servername abgleich.kilossos.de 2>/dev/null | openssl x509 -noout -checkend $((14*86400)) \
+            || { echo "::error::Das Zertifikat läuft in weniger als 14 Tagen ab."; exit 1; }
