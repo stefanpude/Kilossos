@@ -207,3 +207,12 @@ test("Server: erlaubt die Nachfrage nach Neuem auch von der App-Adresse aus", as
     assert.match(a.headers.get("access-control-expose-headers"), /ETag/);
   });
 });
+
+test("App: Abgleich-Server ist auf kilossos.de die eigene HTTPS-Adresse, lokal der Testserver, sonst keiner", async () => {
+  const quelle = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const rumpf = quelle.match(/function abgleichServer\(\) \{([\s\S]*?)\n\}/)[1];
+  const fuer = (hostname) => new Function("location", rumpf)({ hostname });
+  assert.equal(fuer("kilossos.de"), "https://abgleich.kilossos.de");
+  assert.equal(fuer("localhost"), "http://127.0.0.1:8081");
+  assert.equal(fuer("stefanpude.github.io"), "");
+});

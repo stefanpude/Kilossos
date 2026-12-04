@@ -3019,8 +3019,9 @@ $("import-datei").addEventListener("change", async (ereignis) => {
 
 // ---------- Abgleich mit einem zweiten Handy (Haustest 0.97.0) ----------
 
-// Nur lokal gesetzt, bis der Server online ist. Leer: der Abgleich ist überall unsichtbar.
+// Leer: der Abgleich ist hier unsichtbar (z. B. alte Adresse stefanpude.github.io, Daten hängen an der Adresse).
 function abgleichServer() {
+  if (location.hostname === "kilossos.de") return "https://abgleich.kilossos.de";
   return ["localhost", "127.0.0.1"].includes(location.hostname) ? "http://127.0.0.1:8081" : "";
 }
 

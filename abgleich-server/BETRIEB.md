@@ -1,0 +1,26 @@
+# Abgleich-Server: Einrichtung und Betreuung
+
+Stand 04.12.2026. Hetzner Cloud CAX11 (Arm, 2 vCPU, 4 GB, Falkenstein), Ubuntu 26.04, Adresse `abgleich.kilossos.de`.
+
+## Was läuft
+- `kilossos-abgleich.service`: `/usr/bin/node /opt/kilossos-abgleich/server.js`, eigener Benutzer ohne Rechte
+  (`DynamicUser`), Daten in `/var/lib/private/kilossos-abgleich/<raum>/<stand>`, die letzten 10 Stände je Haushalt.
+  Umgebung: `PORT=8081 HERKUNFT=https://kilossos.de MAX_RAEUME=1`.
+- Caddy: HTTPS mit Let's Encrypt, leitet an `127.0.0.1:8081` weiter, höchstens 9 MB je Anfrage, kein Zugriffsprotokoll.
+- Anmeldung nur mit Schlüssel (`/etc/ssh/sshd_config.d/00-kilossos.conf`), Passwort von root gesperrt.
+- Sicherheitsupdates täglich (unattended-upgrades), Neustart bei Bedarf um 04:00 (`/etc/apt/apt.conf.d/52kilossos`).
+- Hetzner-Firewall: 22 nur von der Heimadresse, 80 und 443 für alle, ICMP für alle.
+
+## Neue Fassung aufspielen
+`server.js` nach `/opt/kilossos-abgleich/` kopieren, dann `systemctl restart kilossos-abgleich`.
+
+## Routine (monatlich, ca. 10 Minuten, mit Claude)
+1. `systemctl is-active kilossos-abgleich caddy`, `journalctl -u kilossos-abgleich --since -30d -p warning`
+2. `df -h /`, `apt list --upgradable`, `cat /var/run/reboot-required` (gibt es nur, wenn ein Neustart aussteht)
+3. Zertifikat: Ablaufdatum von `abgleich.kilossos.de` (Caddy erneuert selbst)
+4. Backups bei Hetzner vorhanden
+
+## Vorsicht
+- Löschbefehle mit Variablen nie ohne Prüfung, dass die Variable gefüllt ist (04.12.2026: leere Variable löschte den
+  ganzen Datenordner, zum Glück nur Testdaten).
+- Ändert sich die Heimadresse, sperrt die Firewall Port 22. Die App ist davon nicht betroffen.
