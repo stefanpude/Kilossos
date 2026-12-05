@@ -71,7 +71,7 @@ import { auswahlFeld, auswahlAnmelden } from "./js/auswahl.js";
 import { alterText, telefonLink, telefonGueltig, istWiegetag, wiegetagAusAuswahl, wiegezeitGueltig, wiegezeitText,WOCHENTAGE, HALTUNG, kartenLink, praxisVorschlag } from "./js/profil.js";
 import { aktivesTier, leseAktivesTier, merkeAktivesTier, vergissDemoTier, neuesTier, eintraegeVon, tierEntfernen } from "./js/tiere.js";
 import { wischenAnmelden } from "./js/wischen.js";
-import { datumText, freigabeTafel } from "./js/mehr.js";
+import { datumText, datumKurz, freigabeTafel } from "./js/mehr.js";
 import {
   freigabeAendern,
   fruehereFreigaben,
@@ -585,7 +585,8 @@ function zeichneHeute(vonNull = false) {
     gefuettertHtml(gefuettert) +
     gefuettertMehrHtml(
       gefuettertMehr({ mahlzeiten, futterNachId: futter, freigabe, tag, heute }),
-      leckerliKachel({ tag, heute, kcal: summe.kcal, leckerli, freigabe, warnungAktiv: liste.some((w) => w.id === "leckerli") })
+      leckerliKachel({ tag, heute, kcal: summe.kcal, leckerli, freigabe, warnungAktiv: liste.some((w) => w.id === "leckerli") }),
+      heute
     );
   $("summe-hinweis").hidden = !gefuettert.unsicher;
 
@@ -734,25 +735,28 @@ function zeichneGewicht() {
   const gewichte = gewichteSortiert(daten.gewichte.filter((g) => g.tierId === tier.id));
   const [neuestes, vorheriges] = gewichte;
   $("gewicht-aktuell").textContent = neuestes ? zahl(neuestes.kg, 2) : "–";
+  // Datum kurz und ohne Umbruch im Datum (seit 0.98.1): im laufenden Jahr ohne Jahreszahl, Trend in zwei Zeilen.
+  const heute = tagSchluessel(new Date());
+  const am = (g) => datumKurz(g.datum, heute);
   if (!neuestes) {
     $("gewicht-aenderung").textContent = "Noch kein Gewicht eingetragen.";
   } else if (!vorheriges) {
-    $("gewicht-aenderung").textContent = `am ${datumText(neuestes.datum)}`;
+    $("gewicht-aenderung").textContent = `am ${am(neuestes)}`;
   } else {
     const diffGramm = Math.round((neuestes.kg - vorheriges.kg) * 1000);
     const richtung = diffGramm < 0 ? "weniger" : "mehr";
     $("gewicht-aenderung").textContent =
       diffGramm === 0
-        ? `am ${datumText(neuestes.datum)} · unverändert`
-        : `am ${datumText(neuestes.datum)} · ${zahl(Math.abs(diffGramm))} g ${richtung} als am ${datumText(vorheriges.datum)}`;
+        ? `am ${am(neuestes)} · unverändert`
+        : `am ${am(neuestes)} · ${zahl(Math.abs(diffGramm))} g ${richtung} als am ${am(vorheriges)}`;
   }
   const trend = abnahmeProWoche(gewichte, GRENZEN.tageZuSchnell);
   $("gewicht-trend").hidden = !trend;
   if (trend) {
     const richtung = trend.prozent >= 0 ? "Abnahme" : "Zunahme";
-    $("gewicht-trend").textContent =
-      `${richtung}: ${zahl(Math.abs(trend.prozent), 1)} % pro Woche (seit ${datumText(trend.von.datum)}) · ` +
-      `sicherer Bereich ${zahl(GRENZEN.abnahmeMin, 1)}–${zahl(GRENZEN.abnahmeMax)} %`;
+    $("gewicht-trend").innerHTML =
+      `${richtung}: ${zahl(Math.abs(trend.prozent), 1)} % pro Woche seit ${am(trend.von)}<br>` +
+      `sicherer Bereich ${zahl(GRENZEN.abnahmeMin, 1)}–${zahl(GRENZEN.abnahmeMax)} %`;
   }
   // Wägungen nach Monaten: der neueste Monat offen, ältere zu.
   $("gewicht-monate").hidden = gewichte.length === 0;

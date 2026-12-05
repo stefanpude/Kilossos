@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { freigabeTafel, datumText } from "../js/mehr.js";
+import { freigabeTafel, datumText, datumKurz } from "../js/mehr.js";
 import { MCS } from "../js/daten.js";
 import { SYMBOL } from "../js/symbole.js";
 import { readFileSync } from "node:fs";
@@ -355,4 +355,10 @@ test("0.61.2: Knopfreihe mit rotem Knopf auf dem Handy bündig in zwei Zeilen", 
 test("0.63.0: Auswahlzeilen lassen dem Menü Platz (gilt für „Darstellung“)", () => {
   // Platz bei 375 px: 311 px innen = Symbol 22 + Abstand 14 + Text-Mindestbreite + Abstand 14 + Menü 142 (gemessen)
   assert.match(lies("styles.css"), /\.eintrag-auswahl \.text \{ flex: 1 1 6\.5rem; overflow-wrap: normal; \}/);
+});
+
+test("0.98.1: datumKurz: laufendes Jahr ohne Jahreszahl, nur geschützte Leerzeichen", () => {
+  assert.equal(datumKurz("2026-11-29", "2026-12-05"), "29. Nov.");
+  assert.equal(datumKurz("2025-11-29", "2026-12-05"), "29. Nov. 2025");
+  assert.equal(datumKurz("2026-11-29"), "29. Nov. 2026");
 });

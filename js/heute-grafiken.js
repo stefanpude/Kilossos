@@ -5,7 +5,7 @@
 import { GRENZEN } from "./rechnen.js";
 import { tempoZahl } from "./zusammenfassung.js";
 import { aufklappKarte } from "./aufklappen.js";
-import { datumText } from "./mehr.js";
+import { datumKurz } from "./mehr.js";
 
 // Geschütztes Leerzeichen zwischen Zahl und Einheit („9 kcal“ bricht nie um).
 const NB = " ";
@@ -100,21 +100,23 @@ export function leckerliHtml(lk) {
 // Aufklappbare Zeile unten in der Karte „Gefüttert“ (standardmäßig zu, Zustand nur im Speicher wie überall).
 // mehr aus gefuettertMehr (js/zusammenfassung.js); null ergibt nichts. lk aus leckerliKachel (seit 0.78.0), ohne lk
 // kein Leckerli-Block. Zahl und Einheit immer mit NB.
-export function gefuettertMehrHtml(mehr, lk = null) {
+// heute ("JJJJ-MM-TT", seit 0.98.1) lässt beim Freigabe-Datum das laufende Jahr weg. Bis 0.98.0 stand Menge und Datum
+// in einer Klammer, die auf dem Handy mitten im Datum umbrach; jetzt Menge im Satz, Datum in eigener kleiner Zeile.
+export function gefuettertMehrHtml(mehr, lk = null, heute = null) {
   if (!mehr) return "";
   const kcal = (k, stellen = 0) => `${sicher(k.toLocaleString("de-DE", { maximumFractionDigits: stellen }))}${NB}kcal`;
   const teile = [];
   if (mehr.ziel) {
     const { art, kcal: k, soll, datum } = mehr.ziel;
-    const klammer = `(${kcal(soll)}, Freigabe vom ${sicher(datumText(datum))})`;
+    const menge = `Tagesmenge von ${kcal(soll)}`;
     const b = `<b>${sicher(zahl(k))}${NB}kcal</b>`;
     const satz = {
-      noch: `Noch ${b} bis zur freigegebenen Tagesmenge ${klammer}.`,
-      ueber: `${b} über der freigegebenen Tagesmenge ${klammer}.`,
-      unter: `${b} unter der freigegebenen Tagesmenge ${klammer}.`,
-      erreicht: `Freigegebene Tagesmenge erreicht ${klammer}.`,
+      noch: `Noch ${b} bis zur freigegebenen ${menge}.`,
+      ueber: `${b} über der freigegebenen ${menge}.`,
+      unter: `${b} unter der freigegebenen ${menge}.`,
+      erreicht: `Freigegebene ${menge} erreicht.`,
     }[art];
-    teile.push(`<p class="gef-satz">${satz}</p>`);
+    teile.push(`<p class="gef-satz">${satz}<small>Freigabe vom ${sicher(datumKurz(datum, heute))}</small></p>`);
   }
   if (mehr.arten.length)
     teile.push(

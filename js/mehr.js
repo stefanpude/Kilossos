@@ -10,6 +10,14 @@ export function datumText(iso) {
   return new Date(j, m - 1, t).toLocaleDateString("de-DE", { day: "numeric", month: "short", year: "numeric" });
 }
 
+// Für Fließtext auf dem Handy (seit 0.98.1): "2026-11-29" → "29. Nov." im laufenden Jahr, sonst "29. Nov. 2026",
+// immer mit geschützten Leerzeichen, damit Tag, Monat und Jahr nie auf zwei Zeilen landen. heute als "JJJJ-MM-TT";
+// ohne heute immer mit Jahr.
+export function datumKurz(iso, heute = null) {
+  const text = heute && iso.slice(0, 4) === heute.slice(0, 4) ? datumText(iso).replace(/ \d{4}$/, "") : datumText(iso);
+  return text.replace(/ /g, " ");
+}
+
 // Freigabe als Eckdaten-Tafel (Ziel | kcal/Tag | BCS), darunter Praxis und Datum, MCS und Notiz.
 // Ohne Freigabe null. Werte sind reiner Text; escapen muss, wer sie in HTML einsetzt.
 export function freigabeTafel(freigabe) {

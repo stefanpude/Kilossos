@@ -447,7 +447,10 @@ test("0.44.0: gefuettertMehrHtml mit Kitos Tag: zugeklappt, Kopf, Satz, Zeilen, 
   assert.match(h, /class="aufklapp gef-mehr"/);
   assert.match(h, /aria-expanded="false"/);
   assert.match(h, />Mehr zur Fütterung heute</);
-  assert.ok(h.includes(`Noch <b>9${NBSP}kcal</b> bis zur freigegebenen Tagesmenge (220${NBSP}kcal, Freigabe vom 1. Okt. 2026).`));
+  assert.ok(h.includes(`Noch <b>9${NBSP}kcal</b> bis zur freigegebenen Tagesmenge von 220${NBSP}kcal.<small>Freigabe vom 1.${NBSP}Okt.${NBSP}2026</small>`));
+  // 0.98.1: im laufenden Jahr ohne Jahreszahl, Datum nie mit normalem Leerzeichen (Umbruch mitten im Datum).
+  assert.ok(gefuettertMehrHtml(mehr(KITO_TAG), null, "2026-11-05").includes(`<small>Freigabe vom 1.${NBSP}Okt.</small>`));
+  assert.doesNotMatch(h, /Freigabe vom [^<]* /);
   assert.ok(h.includes(`<span>Nassfutter</span><span>100${NBSP}g</span><b>77${NBSP}kcal</b>`));
   assert.ok(h.includes(`<span>Trockenfutter</span><span>41${NBSP}g</span><b>134${NBSP}kcal</b>`));
   // Seit 0.78.0 kein Satz „Leckerlis: … von höchstens …“ mehr; ohne leckerliKachel auch kein Leckerli-Block.
@@ -460,11 +463,11 @@ test("0.44.0: gefuettertMehrHtml mit Kitos Tag: zugeklappt, Kopf, Satz, Zeilen, 
 test("0.44.0: gefuettertMehrHtml: andere Tage, darüber, darunter, erreicht", () => {
   const gestern = gefuettertMehrHtml(mehr(KITO_TAG, { tag: "2026-11-04" }));
   assert.match(gestern, />Mehr zur Fütterung an diesem Tag</);
-  assert.ok(gestern.includes(`<b>9${NBSP}kcal</b> unter der freigegebenen Tagesmenge (220${NBSP}kcal, Freigabe vom 1. Okt. 2026).`));
+  assert.ok(gestern.includes(`<b>9${NBSP}kcal</b> unter der freigegebenen Tagesmenge von 220${NBSP}kcal.`));
   const ueber = gefuettertMehrHtml(mehr([...KITO_TAG, MZ("p", 6.4, "19:00")]));
-  assert.ok(ueber.includes(`<b>12${NBSP}kcal</b> über der freigegebenen Tagesmenge (`));
+  assert.ok(ueber.includes(`<b>12${NBSP}kcal</b> über der freigegebenen Tagesmenge von`));
   const genau = gefuettertMehrHtml(mehr([...KITO_TAG, MZ("p", 2.63, "19:00")]));
-  assert.ok(genau.includes("Freigegebene Tagesmenge erreicht (220"));
+  assert.ok(genau.includes(`Freigegebene Tagesmenge von 220${NBSP}kcal erreicht.`));
   assert.doesNotMatch(genau, /Noch|-0/);
 });
 

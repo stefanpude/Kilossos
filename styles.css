@@ -87,6 +87,8 @@ body {
   background: var(--hintergrund);
   color: var(--text);
   line-height: 1.45;
+  /* Seit 0.98.1: kein einzelnes Wort allein in der letzten Zeile (Chromium/Opera ab 117, ältere ignorieren es). */
+  text-wrap: pretty;
   padding-bottom: calc(80px + env(safe-area-inset-bottom));
   transition: background 0.4s, color 0.4s;
 }
@@ -618,6 +620,7 @@ label.eintrag:has(input:focus-visible) { outline: 3px solid var(--fokus); outlin
 .gef-mehr .aufklapp-inhalt > div > :last-child { margin-bottom: 8px; }
 .gef-satz { margin: 2px 0 8px; font-size: 0.9375rem; }
 .gef-satz b { font-family: var(--serif); font-weight: 600; white-space: nowrap; }
+.gef-satz small { display: block; margin-top: 2px; font-size: 0.8125rem; color: var(--text-leise); }
 .gef-zeilen { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 16px; margin: 0 0 10px; font-size: 0.9375rem; }
 .gef-zeilen span, .gef-zeilen b { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
 .gef-zeilen span:nth-child(3n + 1) { white-space: normal; text-align: left; min-width: 0; }
