@@ -11,6 +11,7 @@ import {
   gewichteBis,
   warnungen,
   gesternWenigGefressen,
+  gesternUnterFreigabe,
 } from "../js/rechnen.js";
 
 // Beispielwerte aus docs/sicherheitsgrenzen.md, Abschnitt B4 (Kito, 9,32 kg).
@@ -228,4 +229,48 @@ test("warnungen: Ein vergangener Tag ohne Mahlzeit fragt zuerst nach dem Nachtra
 test("warnungen: Bei wenigen kcal bleibt der bisherige Text (dort ist ja etwas eingetragen)", () => {
   const [w] = warnungen({ ...basis, kcal: 100 });
   assert.match(w.text, /^An diesem Tag sind nur 100 kcal eingetragen\. Hat Kito normal gefressen\? .*in der Tierarztpraxis anrufen – Gefahr einer Fettleber\.$/);
+});
+
+// Seit 0.98.0: Zuki lag vom 28.11. bis 02.12.2026 an fünf Tagen unter 90 % der Freigabe, ohne dass es auf „Heute“ stand.
+test("gesternUnterFreigabe: ein Tag unter der Freigabe steht auf „Heute“", () => {
+  const tag = (t, kcal) => ({ ...basis, tag: t, kcal });
+  const w = gesternUnterFreigabe("Kito", [tag("2026-11-10", 200), tag("2026-11-09", 245)]);
+  assert.equal(w.art, "achtung");
+  assert.equal(w.id, "unter-freigabe-gestern");
+  assert.equal(w.text, "Gestern: 200 kcal – weniger als die freigegebenen 245 kcal. Nicht dauerhaft unterschreiten.");
+  assert.ok(w.quelle);
+});
+
+test("gesternUnterFreigabe: mehrere Tage am Stück werden gezählt (Zukis Werte)", () => {
+  const z = { ...basis, name: "Zuki", freigabe: { datum: "2026-11-09", zielgewichtKg: 6, kcalProTag: 268 } };
+  const tage = [["2026-12-02", 217], ["2026-12-01", 201], ["2026-11-30", 224], ["2026-11-29", 193], ["2026-11-28", 203], ["2026-11-27", 271]]
+    .map(([t, kcal]) => ({ ...z, tag: t, heute: "2026-12-03", kcal }));
+  const w = gesternUnterFreigabe("Zuki", tage);
+  assert.equal(w.text, "Zuki lag an den letzten 5 Tagen unter der Freigabe, gestern 217 von 268 kcal. Nicht dauerhaft unterschreiten.");
+});
+
+test("gesternUnterFreigabe: nichts, wenn gestern im Rahmen, leer oder unter der Hälfte war", () => {
+  const tag = (t, kcal, extra = {}) => ({ ...basis, tag: t, kcal, ...extra });
+  assert.equal(gesternUnterFreigabe("Kito", [tag("2026-11-10", 230), tag("2026-11-09", 150)]), null); // 230 ≥ 90 %
+  assert.equal(gesternUnterFreigabe("Kito", [tag("2026-11-10", 100)]), null); // rote Warnung von gesternWenigGefressen
+  assert.equal(gesternUnterFreigabe("Kito", [tag("2026-11-10", 0, { fruehereMahlzeiten: false })]), null);
+  assert.equal(gesternUnterFreigabe("Kito", []), null);
+});
+
+test("gesternUnterFreigabe: Tage unter der Hälfte zählen mit, ein Tag im Rahmen beendet die Zählung", () => {
+  const tag = (t, kcal) => ({ ...basis, tag: t, kcal });
+  const w = gesternUnterFreigabe("Kito", [tag("2026-11-10", 200), tag("2026-11-09", 100), tag("2026-11-08", 245), tag("2026-11-07", 200)]);
+  assert.match(w.text, /^Kito lag an den letzten 2 Tagen unter der Freigabe/);
+});
+
+test("gesternUnterFreigabe: ab 14 Tagen „oder länger“", () => {
+  const tage = Array.from({ length: 14 }, (_, i) => ({ ...basis, tag: `2026-11-${String(20 - i).padStart(2, "0")}`, heute: "2026-11-21", kcal: 200 }));
+  assert.match(gesternUnterFreigabe("Kito", tage).text, /an den letzten 14 Tagen oder länger unter der Freigabe/);
+});
+
+test("gesternUnterFreigabe: ohne Freigabe mit der Untergrenze", () => {
+  const ohne = { ...basis, freigabe: null };
+  const soll = Math.round(untergrenzeOhneFreigabe(9.32));
+  const w = gesternUnterFreigabe("Kito", [{ ...ohne, kcal: soll - 30 }]);
+  assert.equal(w.text, `Gestern: ${soll - 30} kcal – weniger als ${soll} kcal. Es gibt noch keinen Plan aus der Tierarztpraxis. Bitte nicht auf eigene Faust kürzen.`);
 });

@@ -357,6 +357,28 @@ export function gesternWenigGefressen(eingaben) {
   };
 }
 
+// Für „Heute“ (seit 0.98.0): Lag gestern unter der Freigabe (dieselbe Grenze wie beim Zurückblättern)? Am laufenden
+// Tag steht nur neutral „Noch x kcal“, so fielen im Live-Test fünf Tage am Stück nicht auf. tage: Eingaben wie bei
+// warnungen(), gestern zuerst, höchstens 14. Unter der Hälfte warnt gesternWenigGefressen rot, dann hier nichts.
+// Gezählt werden die Tage am Stück, an denen es zu wenig war; ein leerer Tag oder einer im Rahmen beendet die Zählung.
+export function gesternUnterFreigabe(name, tage) {
+  const unter = (w) => w.find((x) => ["unter-freigabe", "unter-untergrenze", "wenig-gefressen"].includes(x.id));
+  const erster = tage.length ? unter(warnungen(tage[0])) : null;
+  if (!erster || erster.id === "wenig-gefressen") return null;
+  let anzahl = 0;
+  while (anzahl < tage.length && unter(warnungen(tage[anzahl]))) anzahl++;
+  const g = tage[0];
+  const k = Math.round(g.kcal);
+  const schluss = g.freigabe ? "Nicht dauerhaft unterschreiten." : "Es gibt noch keinen Plan aus der Tierarztpraxis. Bitte nicht auf eigene Faust kürzen.";
+  const grenze = g.freigabe ? g.freigabe.kcalProTag : Math.round(untergrenzeOhneFreigabe(gewichteSortiert(g.gewichte)[0].kg));
+  const text =
+    anzahl === 1
+      ? `Gestern: ${k} kcal – weniger als ${g.freigabe ? "die freigegebenen " : ""}${grenze} kcal. ${schluss}`
+      : `${name} lag an den letzten ${anzahl} Tagen${anzahl >= 14 ? " oder länger" : ""} unter der ${g.freigabe ? "Freigabe" : "Untergrenze"}, ` +
+        `gestern ${k} von ${grenze} kcal. ${schluss}`;
+  return { art: "achtung", id: "unter-freigabe-gestern", text, quelle: erster.quelle };
+}
+
 // Ab dieser Stunde (19:00) erinnert „Heute“ ruhig an einen leeren Tag (0.50.0). Kein medizinischer Grenzwert.
 export const ABEND_STUNDE = 19;
 

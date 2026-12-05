@@ -34,6 +34,7 @@ import {
   gewichteBis,
   warnungen,
   gesternWenigGefressen,
+  gesternUnterFreigabe,
   abendHinweis,
   ABEND_STUNDE,
   armGewicht,
@@ -522,17 +523,26 @@ function zeichneHeute(vonNull = false) {
     const jetzt = new Date();
     const gestern = tagSchluessel(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - 1));
     const eigene = daten.mahlzeiten.filter((m) => m.tierId === tier.id);
-    const mahlzeitenGestern = mahlzeitenAm(eigene, gestern);
-    const warnungGestern = gesternWenigGefressen({
-      name: tier.name,
-      tag: gestern,
-      heute,
-      kcal: tagesSumme(mahlzeitenGestern, futter).kcal,
-      leckerli: leckerliKcal(mahlzeitenGestern, futter),
-      freigabe: freigabeVonTier(gestern),
-      gewichte: gewichteBis(daten.gewichte.filter((g) => g.tierId === tier.id), gestern),
-      fruehereMahlzeiten: eigene.some((m) => tagSchluessel(new Date(m.zeitpunkt)) < gestern),
-    });
+    const eingabenAm = (t) => {
+      const m = mahlzeitenAm(eigene, t);
+      return {
+        name: tier.name,
+        tag: t,
+        heute,
+        kcal: tagesSumme(m, futter).kcal,
+        leckerli: leckerliKcal(m, futter),
+        freigabe: freigabeVonTier(t),
+        gewichte: gewichteBis(daten.gewichte.filter((g) => g.tierId === tier.id), t),
+        fruehereMahlzeiten: eigene.some((x) => tagSchluessel(new Date(x.zeitpunkt)) < t),
+      };
+    };
+    const warnungGestern = gesternWenigGefressen(eingabenAm(gestern));
+    // Gestern unter der Freigabe, mit Anzahl der Tage am Stück (0.98.0). Die übrigen Tage nur, wenn gestern zählt.
+    const tage = [eingabenAm(gestern)];
+    const unterGestern = gesternUnterFreigabe(tier.name, tage) &&
+      gesternUnterFreigabe(tier.name, tage.concat(Array.from({ length: 13 }, (_, i) =>
+        eingabenAm(tagSchluessel(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - 2 - i))))));
+    if (unterGestern) liste.unshift(unterGestern);
     if (warnungGestern) liste.unshift(warnungGestern);
     // Abends ruhig an einen leeren Tag erinnern (0.50.0), hinter allen Warnungen.
     const abend = abendHinweis({
