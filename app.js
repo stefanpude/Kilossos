@@ -796,7 +796,7 @@ function zeichneGewicht() {
 function sortenZeile(f) {
   return `<button type="button" class="zeile zeile-knopf tippbar" data-aktion="futter-bearbeiten" data-id="${sicher(f.id)}">
     <span class="icon" aria-hidden="true">${TYP_SYMBOL[f.typ]}</span>
-    <span class="name">${sicher(f.name)}<small>${TYP_NAMEN[f.typ]} · ${zahl(f.kcalPro100g, f.kcalPro100g % 1 ? 1 : 0)} kcal/100 g</small></span>
+    <span class="name">${sicher(f.name)}<small>${TYP_NAMEN[f.typ]} · ${zahl(f.kcalPro100g, f.kcalPro100g % 1 ? 1 : 0)} kcal/100 g</small></span>
     <span class="marke marke-${sicher(f.kcalQuelle)}">${QUELLE_NAMEN[f.kcalQuelle]}</span><span class="nur-vorlesen">, ändern</span>
   </button>`;
 }
@@ -1464,7 +1464,7 @@ function futterMenue(gewaehlt) {
     optionen: daten.futter.map((f) => ({
       wert: f.id,
       text: f.name,
-      zusatz: `${TYP_NAMEN[f.typ]} · ${zahl(f.kcalPro100g, f.kcalPro100g % 1 ? 1 : 0)} kcal/100 g`,
+      zusatz: `${TYP_NAMEN[f.typ]} · ${zahl(f.kcalPro100g, f.kcalPro100g % 1 ? 1 : 0)} kcal/100 g`,
     })),
     wert: gewaehlt,
     platzhalter: daten.futter.length ? "Bitte wählen" : "Noch keine Sorte gespeichert",
@@ -2654,7 +2654,7 @@ function zeichneListe() {
         const tag = drin ? "div" : "button";
         return `<${tag} ${drin ? 'class="zeile"' : `type="button" class="zeile zeile-knopf tippbar" data-aktion="liste-uebernehmen" data-id="${e.id}"`}>
           <span class="icon" aria-hidden="true">${TYP_SYMBOL[e.typ]}</span>
-          <span class="name">${sicher(e.name)}<small>${TYP_NAMEN[e.typ]} · ${zahl(e.kcalPro100g, e.kcalPro100g % 1 ? 1 : 0)} kcal/100 g</small></span>
+          <span class="name">${sicher(e.name)}<small>${TYP_NAMEN[e.typ]} · ${zahl(e.kcalPro100g, e.kcalPro100g % 1 ? 1 : 0)} kcal/100 g</small></span>
           ${drin ? '<span class="marke">in deiner Liste</span>' : `<span class="marke marke-${e.kcalQuelle}">${QUELLE_NAMEN[e.kcalQuelle]}</span><span class="nur-vorlesen">, übernehmen</span>`}
         </${tag}>`;
       })
@@ -2758,7 +2758,7 @@ function scannerSuchen() {
   }</p>`;
 }
 
-const kcalText = (wert) => `${zahl(wert, wert % 1 ? 1 : 0)} kcal/100 g`;
+const kcalText = (wert) => `${zahl(wert, wert % 1 ? 1 : 0)} kcal/100 g`;
 
 function zeigeScanErgebnis(ean) {
   const treffer = findeNachEan(ean, daten.futter);

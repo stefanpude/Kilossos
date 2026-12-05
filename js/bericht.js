@@ -18,6 +18,9 @@ import { normalesFutterKcal } from "./futterliste.js";
 import { fotoGueltig, bcsGueltig, MCS } from "./daten.js";
 import { alterText, HALTUNG } from "./profil.js";
 
+// Eingetippte Notizen (seit 0.98.2): Zahl und Einheit fest verbinden, damit „6,0 kg“ im PDF nicht umbricht.
+const notizText = (text) => sicher(text).replace(/(\d) (kcal|kg|g|%)(?![\wäöü])/g, "$1 $2");
+
 const TAG_MS = 86400000;
 const ms = (iso) => {
   const [j, m, t] = iso.split("-").map(Number);
@@ -246,7 +249,7 @@ function besondereListe(liste, bis, nummern) {
   const zeilen = liste.map((e, i) => {
     const art = artVon(e.art);
     const notfall = art.notfall ? " notfall" : "";
-    const notiz = [e.notiz ? sicher(e.notiz) : "", e.bis === null ? "läuft noch" : ""].filter(Boolean).join(" · ");
+    const notiz = [e.notiz ? notizText(e.notiz) : "", e.bis === null ? "läuft noch" : ""].filter(Boolean).join(" · ");
     const nr = nummern ? `<td><span class="bt-nr-kreis${notfall}">${i + 1}</span></td>` : "";
     return `<tr${notfall ? ' class="notfall"' : ""}>${nr}<td>${besondererZeitraum(e, mitJahr)}</td><td>${sicher(art.text)}</td><td>${notiz}</td></tr>`;
   });
@@ -329,7 +332,7 @@ function waegungsRaster(gewichte, berichtBis) {
   const mitJahr = notizen.some((n) => n.datum.slice(0, 4) !== berichtBis.slice(0, 4));
   const fuss = notizen.length
     ? `<p class="wg-notizen">${notizen
-        .map((n) => `<span><sup>${n.buchstabe}</sup> ${mitJahr ? datum(n.datum) : tagMonat(n.datum)} ${sicher(n.notiz)}</span>`)
+        .map((n) => `<span><sup>${n.buchstabe}</sup> ${mitJahr ? datum(n.datum) : tagMonat(n.datum)} ${notizText(n.notiz)}</span>`)
         .join("")}</p>`
     : "";
   return `<table class="wg-raster"><thead><tr><th></th><th colspan="${WAEGUNGEN_PRO_ZEILE}">Gewogen (in kg) <span class="wg-erkl">Datum, Gewicht, Änderung seit dem Wiegen davor</span></th><th>Monat</th></tr></thead>
@@ -471,7 +474,7 @@ export function berichtHtml(b, { tier, gewichte, mahlzeiten, freigaben, futterNa
             .map(
               (fr) => `<tr><td>${datum(fr.datum)}</td><td>${zahl(fr.zielgewichtKg, 2)} kg</td><td>${zahl(fr.kcalProTag)}</td>
                 <td>${bcsGueltig(fr.bcs) ? fr.bcs : "–"}</td><td>${Object.hasOwn(MCS, fr.mcs) ? MCS[fr.mcs] : "–"}</td>
-                <td>${sicher(fr.tierarzt)}</td><td>${sicher(fr.notiz ?? "")}</td></tr>`
+                <td>${sicher(fr.tierarzt)}</td><td>${notizText(fr.notiz ?? "")}</td></tr>`
             )
             .join("")}</tbody></table>`
         : `<p>Noch keine Freigabe eingetragen – die App zeichnet bisher nur auf.</p>`

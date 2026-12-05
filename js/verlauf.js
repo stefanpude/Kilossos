@@ -887,7 +887,7 @@ function futterKarte(mahlzeiten, futterNachId, freigaben, von, heute) {
     id: "futter-pro-tag",
     klasse: "karte",
     kopf: `<span class="zusammen"><span class="karte-titel">Futter pro Tag</span><br>${kopf}
-      <small>${mitFreigabe ? "Balken voll = Freigabe; Bernstein = mehr als 10 % darüber" : "Balken voll = höchster Tag im Zeitraum"}</small></span>`,
+      <small>${mitFreigabe ? "Balken voll = Freigabe; Bernstein = mehr als 10 % darüber" : "Balken voll = höchster Tag im Zeitraum"}</small></span>`,
     inhalt,
   });
 }

@@ -566,3 +566,8 @@ test("0.53.0 berichtHtml: Satz „Im Schnitt … Mahlzeiten pro Tag“ mit Spann
   const nurSnack = [{ futterId: "snack", gramm: 4, zeitpunkt: um("2026-11-02", 15) }];
   assert.ok(!html(nurSnack).includes("Mahlzeiten pro Tag"));
 });
+
+test("0.98.2: eingetippte Notizen im Bericht: Zahl und Einheit fest verbunden, „6,0 kg“ bricht nicht um", () => {
+  const html = mitBesonderen([BT({ id: "n", notiz: "Ziel 6,0 kg, 20 g Tatar, 10 % weniger, 5 Kilo" })]);
+  assert.ok(html.includes("Ziel 6,0 kg, 20 g Tatar, 10 % weniger, 5 Kilo"));
+});
