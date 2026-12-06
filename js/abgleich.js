@@ -5,6 +5,7 @@ import { istGueltig } from "./daten.js";
 import { sicherungPruefen } from "./sicherung.js";
 
 export class Konflikt extends Error {}
+export class Beendet extends Error {}
 
 const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -60,6 +61,12 @@ export async function hole(url, s, marke) {
   return { inhalt: await entschluesseln(s, new Uint8Array(await antwort.arrayBuffer())), stand, marke: antwort.headers.get("ETag") };
 }
 
+// Gibt den Raum auf dem Server frei („Trennen“). Schon weg ist auch recht.
+export async function entferne(url, s) {
+  const antwort = await anfrage(url, s, { method: "DELETE", keepalive: true }); // kommt auch an, wenn die Seite gleich neu lädt
+  if (!antwort.ok && antwort.status !== 404) throw new Error(`Server: ${antwort.status}`);
+}
+
 // Nur wenn der Server noch genau diesen Stand hat, sonst Konflikt. Gibt { stand, marke } zurück.
 export async function sende(url, s, inhalt, stand) {
   const antwort = await anfrage(url, s, { method: "PUT", headers: { "If-Match": String(stand) }, body: await verschluesseln(s, inhalt) });
@@ -76,6 +83,7 @@ export async function abgleichen(url, s, eigen, jetzt) {
   const geaendert = vermerken(hier.daten, hier.vermerke, jetzt);
   const marke = geaendert ? undefined : hier.marke;
   delete hier.marke;
+  delete hier.verbunden;
   // Schon vor dem ersten Senden prüfen: Was die Prüfung ergänzt, gälte sonst beim nächsten Mal als Unterschied.
   const heute = new Date(jetzt).toISOString().slice(0, 10);
   if (!sicherungPruefen(hier.daten, heute)) throw new Error("Der Stand auf diesem Handy ist ungültig.");
@@ -83,6 +91,9 @@ export async function abgleichen(url, s, eigen, jetzt) {
   for (let versuch = 0; versuch < 6; versuch++) {
     const server = await hole(url, s, marke);
     if (server === "unveraendert") return null;
+    // Schon einmal abgeglichen und der Raum ist weg: Das andere Handy hat getrennt. Nicht neu anlegen, sonst bliebe
+    // der Platz auf dem Server belegt (Haustest 05.12.2026).
+    if (!server && eigen.verbunden) throw new Beendet("Das andere Handy hat den Abgleich beendet.");
     let neu = hier;
     if (server) {
       const dort = server.inhalt;
@@ -91,11 +102,11 @@ export async function abgleichen(url, s, eigen, jetzt) {
       neu = zusammenfuehren(dort, hier, jetzt);
       if (!sicherungPruefen(neu.daten, heute)) throw new Error("Der gemeinsame Stand ist ungültig.");
       neu.vermerke.pruef = startVermerke(neu.daten).pruef;
-      if (gleicherStand(neu, dort)) return { ...neu, marke: server.marke };
+      if (gleicherStand(neu, dort)) return { ...neu, marke: server.marke, verbunden: true };
     }
     try {
       const { marke: neueMarke } = await sende(url, s, neu, server?.stand ?? 0);
-      return { ...neu, marke: neueMarke };
+      return { ...neu, marke: neueMarke, verbunden: true };
     } catch (fehler) {
       if (!(fehler instanceof Konflikt)) throw fehler;
     }

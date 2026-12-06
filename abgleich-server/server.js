@@ -38,7 +38,7 @@ export function erstelleServer({ ordner, herkunft, maxRaeume = 1, maxBytes = 8 *
     const ende = (status, kopf = {}, inhalt) => antwort.writeHead(status, kopf).end(inhalt);
     if (herkunft.includes(anfrage.headers.origin)) {
       antwort.setHeader("Access-Control-Allow-Origin", anfrage.headers.origin);
-      antwort.setHeader("Access-Control-Allow-Methods", "GET, PUT");
+      antwort.setHeader("Access-Control-Allow-Methods", "GET, PUT, DELETE");
       antwort.setHeader("Access-Control-Allow-Headers", "If-Match, If-None-Match");
       antwort.setHeader("Access-Control-Expose-Headers", "X-Stand, ETag");
     }
@@ -54,6 +54,11 @@ export function erstelleServer({ ordner, herkunft, maxRaeume = 1, maxBytes = 8 *
       const kopf = { "X-Stand": stand, ETag: marke(inhalt) };
       if (anfrage.headers["if-none-match"] === kopf.ETag) return ende(304, kopf);
       return ende(200, { ...kopf, "Content-Type": "application/octet-stream" }, inhalt);
+    }
+    // „Trennen“ in der App (seit 0.99.0): Raum samt älteren Ständen weg, der Platz ist frei. Nur wer den Code kennt, kennt den Raum.
+    if (anfrage.method === "DELETE") {
+      fs.rmSync(path.join(ordner, raum), { recursive: true, force: true });
+      return ende(204);
     }
     if (anfrage.method !== "PUT") return ende(405);
     const erwartet = anfrage.headers["if-match"];

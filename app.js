@@ -94,7 +94,7 @@ import { wieGestern, ausgeblendet, blendeAus, blendeEin, AUS_SCHLUESSEL } from "
 import { zuruecktaste } from "./js/zurueck.js";
 import { profilAktion, zoomVon } from "./js/profilbild.js";
 import { vermerken, startVermerke, gemeinsamesTier, unterschiede } from "./js/zusammenfuehren.js";
-import { neuerCode, codeAusText, schluesselAus, hole, abgleichen, verbindungsLink } from "./js/abgleich.js";
+import { neuerCode, codeAusText, schluesselAus, hole, abgleichen, verbindungsLink, entferne, Beendet } from "./js/abgleich.js";
 import { qrSvg } from "./js/qr.js";
 
 // Offline-Fähigkeit: den Service Worker anmelden, sobald die Seite geladen ist.
@@ -248,6 +248,7 @@ function zeigeLadeFehler(fehler) {
           : "Wirklich ALLE Daten löschen und neu anfangen?";
         if (!(await bestaetigt({ text: frage, ja: "Alles löschen", gefahr: true }))) return;
         if (!(await bestaetigt({ text: "Letzte Rückfrage: Das lässt sich nicht rückgängig machen.", ja: "Endgültig löschen", gefahr: true }))) return;
+        abgleichVergessen();
         for (const s of Object.keys(localStorage)) if (s.startsWith("kilossos-")) localStorage.removeItem(s);
       } catch {
         return alert("Der Speicher dieses Browsers ist gesperrt. Es wurde nichts gelöscht.");
@@ -3049,8 +3050,14 @@ function abgleichLesen() {
   }
 }
 
+// Trennt dieses Handy und gibt den Raum auf dem Server frei (seit 0.99.0, vorher blieb der einzige Platz belegt).
+// Das andere Handy trennt sich dann beim nächsten Abgleich selbst. Ohne Netz bleibt der Raum liegen, getrennt ist trotzdem.
 function abgleichVergessen() {
-  if (!demo) localStorage.removeItem("kilossos-abgleich");
+  if (demo) return;
+  const stand = abgleichLesen();
+  localStorage.removeItem("kilossos-abgleich");
+  const server = abgleichServer();
+  if (stand?.code && server) schluesselAus(stand.code).then((s) => entferne(server, s)).catch(() => {});
 }
 
 // Immer erst die Daten speichern, dann die Vermerke: Andersherum sähe ein Abbruch dazwischen wie eine Löschung aus.
@@ -3203,7 +3210,7 @@ async function abgleichLauf(vonHand = false) {
   let text;
   try {
     const vorher = JSON.stringify(daten);
-    const neu = await abgleichen(abgleichServer(), await schluesselAus(stand.code), { daten, vermerke: stand.vermerke, marke: stand.marke }, Date.now());
+    const neu = await abgleichen(abgleichServer(), await schluesselAus(stand.code), { daten, vermerke: stand.vermerke, marke: stand.marke, verbunden: !!stand.zuletzt }, Date.now());
     // Währenddessen getrennt oder ein Fenster geöffnet: nichts übernehmen.
     if (!neu) {
       const aktuell = abgleichLesen();
@@ -3211,6 +3218,11 @@ async function abgleichLauf(vonHand = false) {
     } else if (abgleichLesen()?.code === stand.code && !gesperrt()) text = abgleichUebernehmen(stand.code, neu, vorher) ?? undefined;
   } catch (fehler) {
     text = abgleichFehlerText(fehler);
+    if (fehler instanceof Beendet && abgleichLesen()?.code === stand.code) {
+      abgleichVergessen();
+      text = "Das andere Handy hat den Abgleich beendet. Alle Einträge bleiben auf diesem Handy.";
+      zeigeToast(text, 6000);
+    }
   } finally {
     abgleichLaeuft = false;
   }
@@ -3227,7 +3239,7 @@ async function abgleichKopieren() {
 }
 
 async function abgleichTrennen() {
-  if (!(await bestaetigt({ text: "Dieses Handy trennen? Alle Einträge bleiben hier. Neue werden nicht mehr abgeglichen.", ja: "Trennen", gefahr: true }))) return;
+  if (!(await bestaetigt({ text: "Abgleich beenden? Alle Einträge bleiben auf beiden Handys. Das andere Handy wird dabei auch getrennt.", ja: "Trennen", gefahr: true }))) return;
   abgleichVergessen();
   zeichneAbgleich();
 }
@@ -3262,6 +3274,7 @@ async function allesLoeschen() {
   if (demo) return zeigeToast("In der Demo gibt es nichts Echtes zu löschen.", 2500);
   if (!(await bestaetigt({ text: "Wirklich ALLE Daten löschen? Einträge, Profil, Foto und Einstellungen auf diesem Handy gehen verloren.", ja: "Alles löschen", gefahr: true }))) return;
   if (!(await bestaetigt({ text: "Letzte Rückfrage: Das lässt sich nicht rückgängig machen. Hast du eine Sicherung, falls du die Daten noch brauchst?", ja: "Endgültig löschen", gefahr: true }))) return;
+  abgleichVergessen();
   for (const schluessel of Object.keys(localStorage)) {
     if (schluessel.startsWith("kilossos-")) localStorage.removeItem(schluessel);
   }

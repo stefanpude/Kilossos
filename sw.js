@@ -1,6 +1,6 @@
 // Speichert die App-Dateien auf dem Gerät, damit Kilossos auch ohne Internet startet.
 // Bei jeder Änderung an den Dateien CACHE_NAME hochzählen.
-const CACHE_NAME = "kilossos-v184";
+const CACHE_NAME = "kilossos-v185";
 const DATEIEN = [
   "./",
   "index.html",
@@ -72,7 +72,9 @@ self.addEventListener("activate", (event) => {
 // Fehlerantworten (z. B. 503 kurz nach dem Hochladen) werden nie gespeichert; dann gilt wie ohne Netz
 // die gespeicherte Fassung, damit eine gute Offline-Kopie nicht durch eine kaputte ersetzt wird.
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  // Nur eigene Dateien: Den Abgleich-Server (andere Adresse) nie zwischenspeichern, sonst käme nach dem Löschen eines
+  // Raums der alte Stand zurück und ohne Netz die Startseite statt eines Fehlers (seit 0.99.0).
+  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request, { cache: "no-cache" })
       .then((antwort) => {

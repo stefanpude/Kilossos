@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { neuerCode, codeAusText, schluesselAus, verschluesseln, entschluesseln, hole, sende, Konflikt, abgleichen, verbindungsLink } from "../js/abgleich.js";
+import { neuerCode, codeAusText, schluesselAus, verschluesseln, entschluesseln, hole, sende, Konflikt, abgleichen, verbindungsLink, entferne, Beendet } from "../js/abgleich.js";
 import { startVermerke, vermerken } from "../js/zusammenfuehren.js";
 import { erstelleServer } from "../abgleich-server/server.js";
 
@@ -225,4 +225,61 @@ test("Verbindungslink: führt zu kilossos.de, der Code steht nur hinter # und ko
   assert.equal(codeAusText(link), code);
   assert.equal(codeAusText(`#abgleich=${code}`), code);
   assert.equal(codeAusText(`https://boese.example/#abgleich=${code}`), null);
+});
+
+// Seit 0.99.0: „Trennen“ gibt den Raum frei. Vorher blieb er liegen, und der einzige Platz war belegt.
+test("Server: Raum löschen gibt den Platz frei, zweimal löschen schadet nicht", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    await sende(url, s, {}, 0);
+    await entferne(url, s);
+    await entferne(url, s);
+    assert.equal(await hole(url, s), null);
+    await sende(url, await schluesselAus(neuerCode()), {}, 0); // neuer Haushalt passt wieder hinein
+  }, { maxRaeume: 1 });
+});
+
+test("Server: erlaubt das Löschen auch von der App-Adresse aus", async () => {
+  await mitServer(async (url) => {
+    const a = await fetch(`${url}/v1/${"a".repeat(64)}`, { method: "OPTIONS", headers: { Origin: "https://kilossos.de" } });
+    assert.match(a.headers.get("access-control-allow-methods"), /DELETE/);
+  });
+});
+
+test("abgleichen: Raum vom anderen Handy gelöscht, dann trennt sich dieses Handy, statt ihn neu anzulegen", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    let a = await abgleichen(url, s, geraet(), 100);
+    let b = await abgleichen(url, s, geraet(), 200);
+    assert.equal(a.verbunden, true);
+    await entferne(url, s); // a trennt
+    futtern(b, "mb");
+    await assert.rejects(abgleichen(url, s, b, 300), Beendet);
+    assert.equal(await hole(url, s), null);
+  });
+});
+
+test("abgleichen: beim ersten Mal wird ein leerer Raum ganz normal angelegt", async () => {
+  await mitServer(async (url) => {
+    const s = await schluesselAus(neuerCode());
+    await abgleichen(url, s, geraet(), 100);
+    assert.equal((await hole(url, s)).stand, 1);
+  });
+});
+
+// Seit 0.99.0: Der Service Worker fing auch die Anfragen an abgleich.kilossos.de ab, legte jeden Stand in den Cache und
+// lieferte nach dem Löschen des Raums den alten Stand, ohne Netz sogar die Startseite.
+test("Service Worker: kümmert sich nur um eigene Dateien, nicht um den Abgleich-Server", async () => {
+  const quelle = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  let behandler;
+  const self = { location: { origin: "https://kilossos.de" }, addEventListener: (art, f) => { if (art === "fetch") behandler = f; } };
+  const caches = { match: async () => undefined, open: async () => ({ put() {}, addAll: async () => {} }), keys: async () => [] };
+  new Function("self", "caches", "fetch", quelle)(self, caches, async () => ({ ok: true, clone: () => ({}) }));
+  const anfrage = (url) => {
+    let uebernommen = false;
+    behandler({ request: { method: "GET", url }, respondWith: () => { uebernommen = true; } });
+    return uebernommen;
+  };
+  assert.equal(anfrage("https://abgleich.kilossos.de/v1/" + "a".repeat(64)), false);
+  assert.equal(anfrage("https://kilossos.de/app.js"), true);
 });
