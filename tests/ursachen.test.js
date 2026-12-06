@@ -107,3 +107,11 @@ test("0.98.4: Absatz „Du bist damit nicht allein“ vor dem roten Kasten, ehrl
     assert.ok(quellen.includes(q), q);
   }
 });
+
+// 0.98.6 (Stefan 06.12.2026): Kein deutscher Beleg, dass Trockenfutter dick macht (Thes 2014, Becker 2009),
+// daher nennt der Abschnitt zum vollen Napf keine Futterart.
+test("0.98.6: Abschnitt „Futter steht den ganzen Tag bereit“ nennt keine Futterart als Ursache", () => {
+  const text = nurText(blatt(lies("index.html"), "dialog-ursachen"));
+  assert.ok(text.includes("Steht immer ein voller Napf da, frisst eine Katze oft mehr, als sie braucht."));
+  assert.ok(!/trockenfutter|nassfutter/i.test(text));
+});
