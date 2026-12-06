@@ -470,7 +470,7 @@ test("0.83.0: keine Paste über der Leckerli-Grenze in der Liste (GimCat- und Tr
 test("0.84.0 und 0.86.0: Runde 8 bringt 5 Trockenfutter und 7 Nassfutter, Runde 9 sechs Diätfutter, die Gruppen zählen 24/71/44/42", () => {
   assert.deepEqual(
     listenGruppen(FUTTERLISTE).map((g) => g.eintraege.length),
-    [18 + 6, 64 + 7 + 10 + 4 + 8, 39 + 5 + 4 + 10, 42 + 7 + 2] // + Runde 12 (0.92.0): 8 nass, 2 Leckerli; + Runde 10 (0.87.0): 10 nass, 4 trocken, 7 Leckerli; + Runde 11 (0.91.0): 4 nass, 10 trocken
+    [18 + 6 - 1, 64 + 7 + 10 + 4 + 8 + 1, 39 + 5 + 4 + 10, 42 + 7 + 2] // 0.98.5: Hill's w/d von Diät zu Nass; + Runde 12 (0.92.0): 8 nass, 2 Leckerli; + Runde 10 (0.87.0): 10 nass, 4 trocken, 7 Leckerli; + Runde 11 (0.91.0): 4 nass, 10 trocken
   );
 });
 
@@ -757,7 +757,7 @@ test("0.91.0: Suche findet die neuen Sorten über ein Wort, Junior bleibt drauß
   assert.equal(sucheFutter("perfect fit junior").length, 0);
   assert.deepEqual(
     listenGruppen(FUTTERLISTE).map((g) => g.eintraege.length),
-    [24, 81 + 4 + 8, 48 + 10, 49 + 2]
+    [24 - 1, 81 + 4 + 8 + 1, 48 + 10, 49 + 2] // 0.98.5: Hill's w/d von Diät zu Nass
   );
 });
 
@@ -810,4 +810,19 @@ test("0.92.0: Suche findet die Eigenmarken über den Laden", () => {
   assert.equal(sucheFutter("kaufland").length, 1);
   assert.equal(sucheFutter("edeka").length, 1);
   assert.equal(sucheFutter("aldi").length, 0); // Cachet erst mit Stefans Packungsfotos
+});
+
+// 0.98.5 (Stefan 06.12.2026): In der Gruppe „Diätfutter“ steht nur, was zur Verringerung von Übergewicht deklariert ist
+// (VO (EU) 2020/354). Hill's w/d (nur Diabetes) steht seitdem beim normalen Nassfutter und zählt beim Diätfutter-Hinweis
+// als normales Futter.
+test("0.98.5: Hill's w/d ist normales Nassfutter, kein Diätfutter steht als „nicht zum Abnehmen“ in der Gruppe", () => {
+  const wd = FUTTERLISTE.find((e) => e.id === "hills-wd-nass");
+  assert.equal(wd.diaet, false);
+  assert.equal(wd.typ, "nass");
+  const gruppen = listenGruppen(FUTTERLISTE);
+  assert.ok(gruppen.find((g) => g.id === "liste-nass").eintraege.includes(wd));
+  assert.ok(!gruppen.find((g) => g.id === "liste-diaet").eintraege.includes(wd));
+  for (const e of FUTTERLISTE.filter((x) => x.diaet)) assert.doesNotMatch(e.hinweis ?? "", /nicht zum Abnehmen/, e.id);
+  const futter = new Map([["f1", { typ: "nass", listeId: "hills-wd-nass", kcalPro100g: 81.3 }]]);
+  assert.equal(normalesFutterKcal([{ futterId: "f1", gramm: 100 }], futter), 81.3);
 });

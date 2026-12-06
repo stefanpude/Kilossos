@@ -870,3 +870,33 @@ Attica Huhn): alle gleich.
 Strichcode und Packungsgröße. Am besten: Cachet Classic in Sauce (12 × 100 g), Cachet Classic in Gelee, Cachet Premium
 Pastete, Cachet Trockenfutter (Light oder Sterilised, falls vorhanden), ein Cachet-Snack. Gern auch Penny und Edeka
 Gut & Günstig, falls er dort ist.
+
+# Abgleich der Gruppe „Diätfutter“ mit VO (EU) 2020/354 (06.12.2026, Version 0.98.4)
+
+Anlass: Bericht `docs/reports/Katzenübergewicht in Deutschland.md`. Geprüft wurden alle 24 Einträge mit `diaet: true`.
+
+**Rechtslage (Anhang Teil B Nr. 25, im Original gelesen auf gesetze.legal, 06.12.2026):** Diätfuttermittel „Verringerung von
+Übergewicht“ für Katzen: umsetzbare Energie < 3190 kcal/kg Alleinfutter bei 12 % Feuchte **oder** < 580 kcal/kg bei 85 %
+Feuchte, berechnet nach der FEDIAF-Gleichung 2019 (Fußnote 15). Pflicht: Energiewert auf dem Etikett, nur als Alleinfutter,
+Hinweis auf Tierarztrat und Übergangszeit. Umgerechnet auf die Trockenmasse sind das 3625 bzw. 3867 kcal/kg. Wegen des „oder“
+reicht einer der beiden Werte.
+
+**Ergebnis:**
+1. **Energie:** Mit den kcal-Werten der Hersteller liegen alle 24 Sorten unter 3867 kcal/kg Trockenmasse, also unter der
+   Grenze bei 85 % Feuchte. Am knappsten: Brit Veterinary Obesity trocken (348 kcal/100 g, 10 % Feuchte = genau 580,0 kcal/kg
+   bei 85 %, Rundungsfrage) und Prins VitalCare Weight Reduction (577). Misst man Trockenfutter streng gegen 3190 kcal/kg bei
+   12 %, lägen neun Trockensorten knapp darüber (wo die Feuchte fehlt, mit 8 % gerechnet: Hill's Metabolic, Metabolic Lachs,
+   Metabolic + Mobility, c/d Stress + Metabolic, Purina OM, Farmina Obesity, Affinity, Brit, Prins). Das gilt auch
+   für die eigene FEDIAF-Nachrechnung aus den Analysewerten. Da es sich um die großen tierärztlichen Diäten handelt, ist die
+   Lesart mit dem „oder“ (einer der beiden Werte genügt) die plausible. Eine eigene Nachrechnung kann keinen Verstoß belegen:
+   Die Analysewerte sind Mindest- bzw. Höchstangaben, die Feuchte fehlt bei 10 Trockensorten, und Rohfaser erfasst nicht alle
+   Ballaststoffe (Royal Canin Satiety nass rechnet sich deshalb mit 582 statt deklariert 569 kcal/kg bei 85 %).
+2. **Maßgeblich bleibt die Deklaration des Herstellers.** Diese Regel gilt seit Runde 4 (0.37.0): aufgenommen wird nur, was
+   als Diätfutter zur Verringerung von Übergewicht deklariert ist. Einzige Ausnahme war **Hill's w/d nass** (nur Diabetes
+   deklariert). **Seit 0.98.5 (Stefan 06.12.2026) steht w/d beim normalen Nassfutter** und zählt beim Diätfutter-Hinweis als
+   normales Futter. Gespeicherte Kopien brauchen keine Umstellung: Die App prüft über die Listen-Kennung die aktuelle Liste.
+   In ihrer Notiz steht weiter „Diätfutter – nur nach tierärztlicher Rücksprache“, das stimmt für w/d auch weiterhin.
+3. **Bezeichnung:** Die Gruppe in „Aus der Liste wählen“ heißt „Diätfutter – nur nach tierärztlicher Rücksprache“ und passt.
+   Der Begriff unter „Wissen“ hieß „Diätfutter aus der Tierarztpraxis“, obwohl vier Sorten auch ohne Praxis im Handel sind
+   (Select Gold Medica, Affinity Advance, Brit, Prins). **Seit 0.98.5 heißt er „Diätfutter“** (Stefan 06.12.2026).
+4. **Light-Futter** (z. B. Purina One Light, Royal Canin Light) steht zu Recht nicht in der Gruppe.

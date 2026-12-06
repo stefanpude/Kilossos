@@ -61,7 +61,7 @@ export const BEGRIFFE = [
   },
   {
     id: "diaetfutter",
-    begriff: "Diätfutter aus der Tierarztpraxis",
+    begriff: "Diätfutter",
     text:
       "Als „Diätfutter“ darf nur Futter für besondere Ernährungszwecke verkauft werden, das die EU eigens regelt. " +
       "Diätfutter zur Verringerung von Übergewicht liefert wenig Energie, soll dafür mehr Nährstoffe je kcal " +

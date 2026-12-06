@@ -33,7 +33,7 @@ const ERGAENZUNG ="Ergänzungsfuttermittel, kein Alleinfutter: nur zusätzlich z
 const ZOOPLUS_SNACKS = "https://www.zooplus.de/shop/katzen/katzensnacks/";
 
 export const FUTTERLISTE = [
-  // ---------- Diätfutter aus der Tierarztpraxis ----------
+  // ---------- Diätfutter, deklariert zur Verringerung von Übergewicht ----------
   {
     id: "royal-canin-satiety-trocken",
     name: "Royal Canin Veterinary Satiety Weight Management (trocken)",
@@ -147,23 +147,6 @@ export const FUTTERLISTE = [
     abgerufen: ABGERUFEN_4,
     hinweis: "Zum Abnehmen bei starkem Übergewicht, laut Hersteller höchstens 6 Monate am Stück.",
     eanHinweis: "Die Nummern gehören zur 1,5-kg- und zur 3-kg-Packung.",
-  },
-  {
-    id: "hills-wd-nass",
-    name: "Hill's Prescription Diet w/d Multi-Benefit mit Huhn (nass)",
-    typ: "nass",
-    diaet: true,
-    kcalPro100g: 81.3,
-    kcalQuelle: "hersteller",
-    analyse: { protein: 8.1, fett: 2.6, asche: 1.7, faser: 1.4, feuchte: 77.4 },
-    ean: ["0052742053783"],
-    quelle: "hillspet.de, gleiche Analysewerte auf fressnapf.de",
-    eanQuelle: "fressnapf.de, zooplus.de",
-    url: "https://www.hillspet.de/cat-food/prescription-diet-wd-chicken-weight-management-pouch",
-    abgerufen: ABGERUFEN_4,
-    hinweis:
-      "Diätfutter bei Diabetes, in Deutschland nicht zum Abnehmen deklariert: nur auf tierärztliche Verordnung. 85-g-Beutel = 69,1 kcal.",
-    eanHinweis: "Die Nummer gehört zur 12er-Packung.",
   },
   // Vierte Runde (0.37.0): weitere Diätfuttermittel, jede Zahl von zwei Prüfern an den Quellen nachgesehen.
   {
@@ -1891,6 +1874,25 @@ export const FUTTERLISTE = [
     url: "https://www.fressnapf.de/p/fitfun-ragout-multipack-xxl-44x100g-geschmacksvielfalt-vom-land-1002793001/",
     abgerufen: ABGERUFEN_6,
     hinweis: "Preiswerte Eigenmarke von Fressnapf. 100-g-Beutel ≈ 85 kcal. Kein kcal-Wert veröffentlicht.",
+  },
+  // Hill's w/d (seit 0.98.5 hier statt unter „Diätfutter“, Stefan 06.12.2026): tierärztliche Diät, in Deutschland aber nur
+  // bei Diabetes deklariert, nicht zur Verringerung von Übergewicht (VO (EU) 2020/354, docs/futter-recherche.md).
+  {
+    id: "hills-wd-nass",
+    name: "Hill's Prescription Diet w/d Multi-Benefit mit Huhn (nass)",
+    typ: "nass",
+    diaet: false,
+    kcalPro100g: 81.3,
+    kcalQuelle: "hersteller",
+    analyse: { protein: 8.1, fett: 2.6, asche: 1.7, faser: 1.4, feuchte: 77.4 },
+    ean: ["0052742053783"],
+    quelle: "hillspet.de, gleiche Analysewerte auf fressnapf.de",
+    eanQuelle: "fressnapf.de, zooplus.de",
+    url: "https://www.hillspet.de/cat-food/prescription-diet-wd-chicken-weight-management-pouch",
+    abgerufen: ABGERUFEN_4,
+    hinweis:
+      "Diätfutter bei Diabetes, in Deutschland nicht zum Abnehmen deklariert: nur auf tierärztliche Verordnung. 85-g-Beutel = 69,1 kcal.",
+    eanHinweis: "Die Nummer gehört zur 12er-Packung.",
   },
   // ---------- Runde 8 (0.84.0): Nass- und Hauptfutter, docs/futter-recherche.md „achte Runde“ ----------
   {
