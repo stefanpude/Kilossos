@@ -90,3 +90,20 @@ test("Stil: Abstände wie die anderen Erklärseiten", () => {
   assert.match(css, /#dialog-tipps h3, #dialog-fragen h3, #dialog-ursachen h3 \{ margin: 4px 0 0; font-size: 1\.0625rem; \}/);
   assert.match(css, /#dialog-fragen \.notfall-hinweis, #dialog-ursachen \.notfall-hinweis \{ margin: 0 0 12px; \}/);
 });
+
+// 0.98.4 (Stefan 06.12.2026): Absatz zur Häufigkeit direkt unter der Einleitung, in Worten statt Ziffern.
+// Belege: docs/reports/Katzenübergewicht in Deutschland.md (Becker 2009 LMU, Öhlund 2018, Blanchard 2025, Montoya 2024).
+test("0.98.4: Absatz „Du bist damit nicht allein“ vor dem roten Kasten, ehrlich ohne Deutschland-Zahl, mit Quellen", () => {
+  const seite = blatt(lies("index.html"), "dialog-ursachen");
+  const text = nurText(seite);
+  const absatz = "Du bist damit nicht allein.";
+  assert.ok(text.includes(absatz));
+  assert.ok(text.indexOf(absatz) < text.indexOf("Weniger Futter auf eigene Faust"));
+  assert.ok(text.includes("fast jede zweite untersuchte Katze zu schwer"));
+  assert.ok(text.includes("Eine Zählung, die für ganz Deutschland gilt, gibt es allerdings nicht."));
+  assert.ok(text.includes("Häufig heißt aber nicht harmlos"));
+  const quellen = nurText(seite.match(/<p class="leise">Quellen:([\s\S]*?)<\/p>/)?.[1] ?? "");
+  for (const q of ["Becker 2009", "Blanchard et al. 2025", "Montoya et al. 2024", "Kölle et al. 2023"]) {
+    assert.ok(quellen.includes(q), q);
+  }
+});
