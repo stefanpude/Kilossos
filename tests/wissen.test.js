@@ -27,7 +27,7 @@ test("0.65.0: Begriff „Vegan und vegetarisch“ neutral, mit Quellen beider Se
   }
 });
 
-test("Begriffe: die 13 Begriffe aus dem Plan, alphabetisch sortiert", () => {
+test("Begriffe: die 14 Begriffe (13 aus dem Plan, seit 0.98.3 „Selbst gekochtes Futter“), alphabetisch sortiert", () => {
   assert.deepEqual(BEGRIFFE.map((b) => b.begriff), [
     "Alleinfutter und Ergänzungsfutter",
     "Analytische Bestandteile",
@@ -40,11 +40,22 @@ test("Begriffe: die 13 Begriffe aus dem Plan, alphabetisch sortiert", () => {
     "Light und Sterilised",
     "Nassfutter und Trockenfutter",
     "RER (Ruheenergiebedarf)",
+    "Selbst gekochtes Futter",
     "Vegan und vegetarisch",
     "Zielgewicht",
   ]);
   const sortiert = [...BEGRIFFE].sort((a, b) => a.begriff.localeCompare(b.begriff, "de"));
   assert.deepEqual(sortiert, BEGRIFFE);
+});
+
+test("0.98.3: Begriff „Selbst gekochtes Futter“: Taurin, Vitamin A, Fachrezept, Praxis, mit Quellen", () => {
+  const b = BEGRIFFE.find((x) => x.id === "selbst-gekocht");
+  for (const wort of ["Taurin", "Vitamin A", "Fachleuten für Tierernährung", "Tierarztpraxis"]) {
+    assert.ok(b.text.includes(wort), wort);
+  }
+  for (const quelle of ["WSAVA Global Nutrition Guidelines", "NRC 2006", "Pion et al. 1987"]) {
+    assert.ok(b.quelle.includes(quelle), quelle);
+  }
 });
 
 test("Begriffe: eindeutige ids, je 1 bis 3 Sätze, jede Erklärung mit Quelle", () => {
@@ -204,9 +215,9 @@ test("0.96.3: Impressum und Datenschutz ohne Platzhalter, mit c/o-Anschrift und 
   }
 });
 
-test("Version 0.98.2: Cache v180 mit js/wie-gestern.js, js/profilbild.js, js/zurueck.js, js/rueckfrage.js, js/nachtragen.js und der Demo (Kito und Zuki), Versionszeile unter „Mehr“", () => {
+test("Version 0.98.3: Cache v181 mit js/wie-gestern.js, js/profilbild.js, js/zurueck.js, js/rueckfrage.js, js/nachtragen.js und der Demo (Kito und Zuki), Versionszeile unter „Mehr“", () => {
   const sw = lies("sw.js");
-  assert.match(sw, /const CACHE_NAME = "kilossos-v180";/);
+  assert.match(sw, /const CACHE_NAME = "kilossos-v181";/);
   assert.match(sw, /"js\/wie-gestern\.js",/);
   assert.match(sw, /"js\/profilbild\.js",/);
   assert.match(sw, /"js\/zurueck\.js",/);
@@ -217,7 +228,7 @@ test("Version 0.98.2: Cache v180 mit js/wie-gestern.js, js/profilbild.js, js/zur
   assert.match(sw, /"js\/besondere-tage\.js",/);
   assert.match(sw, /"js\/freigaben\.js",/);
   assert.match(sw, /"js\/heute-grafiken\.js",/);
-  assert.match(lies("index.html"), /id="version">Version 0.98.2</);
+  assert.match(lies("index.html"), /id="version">Version 0.98.3</);
 });
 
 // 0.42.7: Wiege-Tipp Transportbox im Bereich „Auf dem Arm gewogen?“ (Ideen-Tafel, Halter 06.11.2026).

@@ -126,6 +126,17 @@ export const BEGRIFFE = [
     quelle: "NRC 2006; AAHA 2014; Armstrong 2011 (WSAVA)",
   },
   {
+    // Seit 0.98.3 (Anlass: Interview mit einer Tierärztin in der Bild vom 04.12.2026; Quellen sind die Fachtexte unten).
+    id: "selbst-gekocht",
+    begriff: "Selbst gekochtes Futter",
+    text:
+      "Katzen brauchen viele Nährstoffe in genau passender Menge, und beim Kochen nach Gefühl fehlt schnell etwas oder es " +
+      "ist zu viel drin. Fehlt Taurin, kann das Herz krank werden, zu viel Vitamin A (zum Beispiel durch viel Leber) " +
+      "schadet Leber und Wirbelsäule. Koche deshalb nur nach einem Rezept von Fachleuten für Tierernährung und " +
+      "besprich die Umstellung mit der Tierarztpraxis.",
+    quelle: "WSAVA Global Nutrition Guidelines (2011); NRC 2006; Pion et al. 1987 (Taurin und Herz, Science)",
+  },
+  {
     // Seit 0.65.0 (Ideen-Tafel, Stefan 06.11.2026). Neutral: Stand der Forschung und Haltung eines Fachverbands,
     // keine eigene Bewertung, keine Sorten, keine Mengen. Am 13.11. in der Tierarztpraxis gegenlesen lassen.
     id: "vegan",
