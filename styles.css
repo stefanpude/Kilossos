@@ -132,8 +132,6 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; }
 .willkommen h1:focus { outline: none; }
 .willkommen-unter { margin: -8px 0 4px; text-align: center; color: var(--text-leise); }
 .willkommen .karte p { margin: 0 0 10px; }
-.willkommen-daten { margin: 0; text-align: center; }
-.willkommen-daten .knopf-text { padding: 12px 4px; }
 .willkommen-schritt[hidden] { display: none; }
 .willkommen-schritt > h1:not(#willkommen-titel) { text-align: left; font-size: 1.5rem; margin-top: 0; }
 .willkommen-punkte { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -142,7 +140,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; }
 .willkommen-geschichte { margin: 0; }
 .willkommen-schritt > .knopf-text { justify-self: start; margin: -10px 0; }
 .willkommen-schritte { margin: 4px 0 -6px; text-align: center; font-size: 0.8125rem; color: var(--text-leise); }
-.willkommen-schritt > .knopf-haupt { width: 100%; }
+.willkommen-schritt > .knopf-haupt, .willkommen-schritt > .knopf-zweit { width: 100%; }
 .willkommen .knoepfe > button { flex: 1; }
 .willkommen-notfall { padding-left: 10px; border-left: 3px solid var(--warnung); }
 .einrichtung-foto { position: relative; display: flex; gap: 14px; align-items: center; }

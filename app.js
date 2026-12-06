@@ -3367,8 +3367,14 @@ function einrichtungZeigen() {
   einrichtungSchritt(1);
 }
 
+// „Ich habe schon eine Sicherung“ auf Seite 1 (seit 0.99.1): Seite 2 mit dem tierärztlichen Hinweis bleibt, danach
+// öffnet sich die Dateiauswahl, Seite 3 (Katze anlegen) entfällt.
+let einrichtungMitSicherung = false;
+
 function einrichtungSchritt(nummer) {
   for (const n of [1, 2, 3]) $(`willkommen-${n}`).hidden = n !== nummer;
+  $("einrichtung-verstanden").textContent = einrichtungMitSicherung ? "Sicherung wählen" : "Verstanden";
+  $("willkommen-schritt-2").textContent = einrichtungMitSicherung ? "Schritt 2 von 2" : "Schritt 2 von 3";
   $("willkommen").scrollTop = 0;
   $(nummer === 1 ? "willkommen-titel" : `willkommen-titel-${nummer}`).focus();
 }
@@ -3703,15 +3709,17 @@ document.addEventListener("click", (ereignis) => {
       return abgleichLauf(true);
     case "abgleich-trennen":
       return abgleichTrennen();
-    case "einrichtung-weiter":
+    case "einrichtung-weiter": {
       zeigeFehler("einrichtung-fehler", "");
-      return einrichtungSchritt(Number(ziel.dataset.schritt));
+      const nummer = Number(ziel.dataset.schritt);
+      if (nummer !== 3) einrichtungMitSicherung = "sicherung" in ziel.dataset;
+      if (nummer === 3 && einrichtungMitSicherung) return $("import-datei").click();
+      return einrichtungSchritt(nummer);
+    }
     case "einrichtung-geschichte":
       return $("dialog-geschichte").showModal();
     case "einrichtung-foto":
       return $("einrichtung-foto-datei").click();
-    case "einrichtung-sicherung":
-      return $("import-datei").click();
     case "gewicht-foto-waehlen":
       return $("gewicht-foto-datei").click();
     case "gewicht-foto-nachholen":

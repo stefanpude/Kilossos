@@ -46,6 +46,7 @@
       <button type="button" class="knopf-text" data-aktion="einrichtung-geschichte">Ganze Geschichte lesen</button>
       <p class="willkommen-schritte">Schritt 1 von 3</p>
       <button type="button" class="knopf-haupt" data-aktion="einrichtung-weiter" data-schritt="2">Weiter</button>
+      <button type="button" class="knopf-zweit" data-aktion="einrichtung-weiter" data-schritt="2" data-sicherung>Ich habe schon eine Sicherung</button>
     </div>
 
     <div class="willkommen-inhalt willkommen-schritt" id="willkommen-2" hidden>
@@ -60,10 +61,10 @@
         <p class="willkommen-notfall"><strong>Frisst deine Katze einen Tag lang nichts oder kaum etwas, gehört sie sofort in die Tierarztpraxis.</strong></p>
         <p class="leise">Kilossos ist kein Medizinprodukt und keine tierärztliche Beratung.</p>
       </div>
-      <p class="willkommen-schritte">Schritt 2 von 3</p>
+      <p class="willkommen-schritte" id="willkommen-schritt-2">Schritt 2 von 3</p>
       <div class="knoepfe">
         <button type="button" class="knopf-zweit" data-aktion="einrichtung-weiter" data-schritt="1">Zurück</button>
-        <button type="button" class="knopf-haupt" data-aktion="einrichtung-weiter" data-schritt="3">Verstanden</button>
+        <button type="button" class="knopf-haupt" data-aktion="einrichtung-weiter" data-schritt="3" id="einrichtung-verstanden">Verstanden</button>
       </div>
     </div>
 
@@ -94,8 +95,6 @@
           <button type="submit" class="knopf-haupt">Los geht's</button>
         </div>
       </form>
-      <p class="leise willkommen-daten">Du hast schon eine Sicherung?
-        <button type="button" class="knopf-text" data-aktion="einrichtung-sicherung">Sicherung einlesen</button></p>
     </div>
   </section>
 
@@ -356,7 +355,7 @@
           <span data-symbol="katzenkopf"></span><span class="text">Demo ansehen<small>Beispieldaten von Kito und Zuki über ein halbes Jahr. Deine Einträge bleiben, wie sie sind.</small></span><span class="weiter" data-symbol="weiter"></span>
         </a>
         <div class="eintrag">
-          <span data-symbol="info"></span><span class="text" id="version">Version 0.99.0</span>
+          <span data-symbol="info"></span><span class="text" id="version">Version 0.99.1</span>
         </div>
       </div>
     </section>
