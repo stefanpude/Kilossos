@@ -9,7 +9,11 @@ Stand 04.12.2026. Hetzner Cloud CAX11 (Arm, 2 vCPU, 4 GB, Falkenstein), Ubuntu 2
 - Caddy: HTTPS mit Let's Encrypt, leitet an `127.0.0.1:8081` weiter, höchstens 9 MB je Anfrage, kein Zugriffsprotokoll.
 - Anmeldung nur mit Schlüssel (`/etc/ssh/sshd_config.d/00-kilossos.conf`), Passwort von root gesperrt.
 - Sicherheitsupdates täglich (unattended-upgrades), Neustart bei Bedarf um 04:00 (`/etc/apt/apt.conf.d/52kilossos`).
-- Hetzner-Firewall: 22 nur von der Heimadresse, 80 und 443 für alle, ICMP für alle.
+- Hetzner-Firewall: 22, 80 und 443 für alle, ICMP für alle. Port 22 ist seit 06.12.2026 offen, weil die Heimadresse
+  fast täglich wechselt. Schutz: nur Schlüssel (`PasswordAuthentication no`, `PermitRootLogin prohibit-password`,
+  `MaxAuthTries 3` in `/etc/ssh/sshd_config.d/01-kilossos-versuche.conf`) und fail2ban
+  (`/etc/fail2ban/jail.d/kilossos.conf`: 5 Fehlversuche in 10 Min. = 1 h Sperre, Wiederholer länger, höchstens 1 Woche).
+  Prüfen: `fail2ban-client status sshd`.
 
 ## Überwachung
 - GitHub Actions `.github/workflows/abgleich-pruefen.yml` prüft alle 30 Minuten Antwort und Zertifikat. Fehlschlag = Mail an
@@ -29,4 +33,6 @@ Stand 04.12.2026. Hetzner Cloud CAX11 (Arm, 2 vCPU, 4 GB, Falkenstein), Ubuntu 2
 ## Vorsicht
 - Löschbefehle mit Variablen nie ohne Prüfung, dass die Variable gefüllt ist (04.12.2026: leere Variable löschte den
   ganzen Datenordner, zum Glück nur Testdaten).
-- Ändert sich die Heimadresse, sperrt die Firewall Port 22. Die App ist davon nicht betroffen.
+- „Trennen“ in der App lässt den Raum auf dem Server liegen, und ein noch verbundenes Handy legt einen weggeräumten
+  Raum beim nächsten Abgleich wieder an. Vor dem Wegräumen also auf allen Handys trennen. Weggeräumte Räume liegen in
+  `/root/abgleich-ablage/`.
