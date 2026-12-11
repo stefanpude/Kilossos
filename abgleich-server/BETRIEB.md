@@ -5,7 +5,8 @@ Stand 04.12.2026. Hetzner Cloud CAX11 (Arm, 2 vCPU, 4 GB, Falkenstein), Ubuntu 2
 ## Was läuft
 - `kilossos-abgleich.service`: `/usr/bin/node /opt/kilossos-abgleich/server.js`, eigener Benutzer ohne Rechte
   (`DynamicUser`), Daten in `/var/lib/private/kilossos-abgleich/<raum>/<stand>`, die letzten 10 Stände je Haushalt.
-  Umgebung: `PORT=8081 HERKUNFT=https://kilossos.de MAX_RAEUME=1`.
+  Umgebung: `PORT=8081 HERKUNFT=https://kilossos.de MAX_RAEUME=25`
+  (Obergrenze der Haushalte, seit 11.12.2026; je Haushalt höchstens ca. 80 MB).
 - Caddy: HTTPS mit Let's Encrypt, leitet an `127.0.0.1:8081` weiter, höchstens 9 MB je Anfrage, kein Zugriffsprotokoll.
 - Anmeldung nur mit Schlüssel (`/etc/ssh/sshd_config.d/00-kilossos.conf`), Passwort von root gesperrt.
 - Sicherheitsupdates täglich (unattended-upgrades), Neustart bei Bedarf um 04:00 (`/etc/apt/apt.conf.d/52kilossos`).
