@@ -218,7 +218,7 @@ test("0.49.0: Speichern übernimmt die Adresse in tierarzt, leer wird weggelasse
 test("0.49.0: Datenschutzerklärung nennt Adresse und „Weg zur Praxis“", () => {
   const ds = lies("datenschutz.html");
   assert.match(ds, /Profilbild, Tierarztpraxis mit Telefonnummer und Adresse, Wiegetag/);
-  const links = ds.slice(ds.indexOf("<h3>6. Links und Anrufe</h3>"), ds.indexOf("<h3>7."));
+  const links = ds.slice(ds.indexOf("<h3>7. Links und Anrufe</h3>"), ds.indexOf("<h3>8."));
   assert.match(
     links,
     /Der Knopf „Weg zur Praxis“\s+öffnet Google Maps mit der eingetragenen Adresse der Praxis\. Erst wenn du darauf tippst, gehen Name und Adresse\s+der Praxis an Google; ab dann gelten die Datenschutzbestimmungen von Google\./,
